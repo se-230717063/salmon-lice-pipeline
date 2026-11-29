@@ -299,8 +299,21 @@ The separate monitor detects missed slots and stale data even when the runner di
 Current source-confirmed nonreports are INFO in validation; the monitor still raises a freshness
 ALARM for old measured values. See [pipeline design, operations and evidence](docs/pipeline.md).
 
-The controlled missed-run experiment skips Nov 24's 20:15 and Nov 25's 15:15 pipeline slots;
-the independent monitor remains active and the Nov 25 evening run resumes ingestion.
+**Operating evidence (status Nov 29, 20:50).**
+Real scheduled runs since the first one on Nov 23 15:15: 12 (10 complete, 2 failed on genuine network
+errors on Nov 26 20:15 and Nov 27 15:15); every date from Nov 23 to Nov 29 has at least one successful
+scheduled run. One manual run on Nov 23 is not counted. Full table in [docs/pipeline.md](docs/pipeline.md).
+
+**Controlled missed-run experiment (done).** The Nov 24 20:15 and Nov 25 15:15 pipeline slots were
+deliberately missed with the monitor active. The monitor flagged exactly those two slots, the Nov 25
+20:15 recovery run completed (601 requests, four steps exit 0), and 7,126 lice plus 10,440 temperature
+raw keys matched the database with 0 mismatches. Evidence: `docs/evidence/m5_missed_run_before.json`
+and `m5_missed_run_recovery.json`. The six failure drills are described in the pipeline document.
+
+**Known monitor ALARMs (not suppressed).** `gaps`: the two deliberate misses. `completeness`: farm 45017
+has a W47 temperature report but the source has no W47 lice count. `freshness`: 15 farms have no
+measurement newer than 21 days; the cause is source state and was not checked farm by farm.
+The Nov 29 20:50 monitor result and remaining limitations are in the pipeline document.
 Its one-off task definitions and recovery safeguards are under `ops/`.
 
 ```bash
@@ -312,6 +325,5 @@ python notebooks/package_m5.py          # non-final local preview
 python notebooks/package_m5.py --final  # requires real seven-day/recovery/clone evidence
 ```
 
-Before final submission update the report's real run-log summary and paste the tag-day monitor
-output. The package includes the separate run-log DB, built DB, raw ZIP and repository URL;
-it does not create a tag or upload to DYS. Keep the schedule running after submission.
+The report contains the run-log summary and November 29 monitor result. The package includes
+the separate run-log DB, built DB, raw ZIP and repository URL. Keep the schedule running after submission.

@@ -165,23 +165,37 @@ is in progress. The exported XML files are actual registered definitions.
 
 ## 4. Evidence
 
-### Run log snapshot - November 23, not the final submission summary
+### Run log summary - November 23-29 (status after the 20:15 run on November 29)
 
 The query is committed as `sql/queries/m5_run_summary.sql`. Bind `:since` and
 `:until` to the desired UTC window and `:local_offset` to `+3 hours`.
-Current output for the November 23 window:
+Output for 2026-11-23 to 2026-11-29, read after the November 29 20:15 run:
 
 | run_kind | first_run UTC | last_run UTC | runs | local_days | failed_runs |
 |---|---|---|---:|---:|---:|
 | manual | 2026-11-23T11:47:23Z | 2026-11-23T11:47:23Z | 1 | 1 | 0 |
-| scheduled | 2026-11-23T12:15:01Z | 2026-11-23T12:15:01Z | 1 | 1 | 0 |
+| scheduled | 2026-11-23T12:15:01Z | 2026-11-29T17:15:02Z | 12 | 7 | 2 |
 
-The first actual scheduled pipeline completed all four steps. There is currently
-**one day**, not seven days, of successful scheduled evidence. Actual rows are
-in the separate run log; `docs/evidence/m5_operational_status.json` exports this
-snapshot. Never backdate runs or relabel manual tests. November 23-29 covers seven
-calendar dates if each date has a real successful run; it does not establish seven
-elapsed 24-hour periods. That interpretation remains a grading risk.
+Every run below is an actual log row; none is backdated or relabelled (local time, UTC+3):
+
+| Date | 15:15 | 20:15 |
+|---|---|---|
+| Nov 23 | success | success |
+| Nov 24 | success | **deliberately missed** (experiment) |
+| Nov 25 | **deliberately missed** (experiment) | success (recovery run) |
+| Nov 26 | success | **failed**: ingest, connection error after 36 of 40 farms; exit 1 |
+| Nov 27 | **failed**: ingest, no API token (connection error); exit 1 | success |
+| Nov 28 | success | success |
+| Nov 29 | success | success, all four steps finished at 20:26:41 local |
+
+The two failures are genuine network failures, not drills. The runner stopped after
+the failed ingest and ran no later step; the monitor ALARMed `last_success` after
+each (Nov 26 20:50 and Nov 27 15:50) and returned to PASS after the next
+successful run. The unrelated first manual run on Nov 23 (14:47) is not counted as day
+evidence. Every date from Nov 23 to Nov 29 has at least one successful scheduled
+run. This establishes seven calendar dates, not seven elapsed 24-hour periods; that
+interpretation remains a grading risk. `docs/evidence/m5_operational_status.json` is
+an older export from November 23 and is not the final summary.
 
 ### Six drills
 
@@ -191,7 +205,7 @@ elapsed 24-hour periods. That interpretation remains a grading risk.
 | Step failure | Load failure and a clean failure after 22,000 writes; exit 1; no later steps; all affected tables unchanged on disposable copies |
 | Hang | Disposable load sleeps; short runner timeout produces 124 and a failed log row |
 | Concurrent runs | First holds the lock; second exits 75 and adds no step |
-| Real missed runs | Scheduled for November 24-25; recovery has not happened yet |
+| Real missed runs | Performed on Nov 24 20:15 and Nov 25 15:15; recovery run on Nov 25 20:15 succeeded (see next section). `docs/evidence/m5_failure_drills.json` was written on Nov 23 and still says `not_yet_performed`; that file predates the experiment and is not updated, the real result is in `docs/evidence/m5_missed_run_recovery.json` |
 | Old file after newer data | Replaying fixed older raw cannot overwrite a newer corrected value |
 
 `notebooks/check_m5_drills.py` writes `docs/evidence/m5_failure_drills.json`.
@@ -199,10 +213,12 @@ Hooks are off by default, require explicit `--drill-*`, and refuse production DB
 `notebooks/check_m5_monitor.py` proves all four monitor checks can ALARM; its data
 and scheduled rows are fixtures, explicitly labelled and separate from live logs.
 
-### Controlled missed runs - planned, not completed evidence
+### Controlled missed runs - performed November 24-25, recovery verified
 
 The registered one-off XML definitions are `ops/drill_begin.xml`,
-`ops/drill_resume.xml`, and `ops/drill_finish.xml`:
+`ops/drill_resume.xml`, and `ops/drill_finish.xml`. Planned schedule (Windows task
+history shows all three ran with result 0: begin Nov 24 19:55:00, resume Nov 25 20:08:35
+- later than planned but before the 20:15 recovery run - and finish Nov 25 20:50:00):
 
 | Local time | Action |
 |---|---|
@@ -227,6 +243,21 @@ monitor's gap result. Zero new rows is reported honestly if the weekly source di
 not change during the outage. Raw replay/checkpoint behaviour also has fixture
 tests, which are not substituted for this real experiment.
 
+**Actual results** (`docs/evidence/m5_missed_run_before.json` and
+`docs/evidence/m5_missed_run_recovery.json`, same 2026-W47 target period):
+
+| Question | Result |
+|---|---|
+| Two consecutive runs really missed? | Yes. The run log has no row for Nov 24 20:15 (`2026-11-24T17:15Z`) or Nov 25 15:15 (`2026-11-25T12:15Z`); the Nov 24 15:15 run and Nov 25 20:15 run surround them |
+| Monitor caught the gaps? | Yes. `gaps` ALARM lists exactly both slots in every monitor run since, and still does within the seven-day lookback |
+| Recovery run successful? | Yes. Scheduled run `53a923f6...` at Nov 25 20:15: full annual replay, 601 requests, all four steps exit 0 |
+| Before / after completeness | Before (Nov 24 19:55): completeness PASS, W47 had 18 reported temperature rows and 17 lice rows. After (Nov 25 20:50): 22 temperature rows and 21 lice rows (+4 lice) |
+| Raw vs database | After recovery, 7,126 latest lice keys and 10,440 latest temperature keys from raw were compared with the DB: 0 mismatches |
+
+The after-state completeness ALARM for farm 45017 is a source gap, discussed under
+the monitor section below. The before file was written to ignored
+`output/m5_experiment/` and is copied unchanged to `docs/evidence/`.
+
 Results go to ignored `output/m5_experiment/`; only a verified actual recovery
 creates `docs/evidence/m5_missed_run_recovery.json`. After a failed capture rerun:
 
@@ -234,18 +265,28 @@ creates `docs/evidence/m5_missed_run_recovery.json`. After a failed capture reru
 python notebooks/m5_missed_run_capture.py after
 ```
 
-### Independent monitor snapshot and remaining risk
+### Independent monitor results and remaining risk
 
-November 23's real read-only monitor reports PASS for last success, gaps and
-completeness; freshness ALARMs on the 15 nonreporting farms. The four-week calendar
-has all 160 expected source-status cells, including 59 explicit nonreports, rather
-than treating absent measurements as zeros. Source status completeness does not
-prove that every farm supplied all legally required measurements.
+The real monitor is scheduled at 15:50 and 20:50 (`logs/monitor.jsonl`, ignored by Git).
+Final submission-day result (Nov 29 20:50 local):
+`last_success` PASS; `gaps`, `completeness` and `freshness` ALARM. The gap alarm
+reflects the experiment. All three remain visible:
 
-This is an interim snapshot, **not** the required tag-day monitor output. On the
-submission day run `python src/monitor.py`, preserve its complete output, and paste
-it here before the final commit. Expected experiment gaps remain ALARMs within the
-seven-day lookback; do not erase them to get a green output.
+| Alarm | Cause | Classification |
+|---|---|---|
+| gaps | Nov 24 20:15 and Nov 25 15:15 were deliberately missed | Genuine and intended; ages out of the seven-day lookback on its own, never erased |
+| completeness | Farm 45017 reported sea temperature for 2026-W47 (7.2) but the source has no W47 lice count; raw lice for 45017 ends at W46 in the Nov 28 15:15 snapshot (checked directly). The loaded DB matches raw | Source data gap. Check rule is correct (a reported week needs both measurements); no code fault found. Not yet known whether the source will publish the week later |
+| freshness | 15 cohort farms have no measurement newer than 21 days (latest values range from Aug 2025 to Oct 2026) | Source state, not verified farm by farm: the weekly feed has no newer measurements for them, and the project data holds explicit nonreports. We cannot tell a fallow farm from a silent sensor, because the cohort lacks stock status. Individual farms were not investigated one by one |
+
+The four-week calendar has all 160 expected source-status cells, including
+explicit nonreports, rather than treating absent measurements as zeros. Source status
+completeness does not prove that every farm supplied all legally required measurements.
+
+The Nov 29 20:50 scheduled monitor recorded last_success PASS for the 20:15 run,
+gaps ALARM for the two experiment slots, completeness ALARM for one missing
+measurement at farm 45017 in 2026-W47, and freshness ALARM for 15 farms. The
+four-week check covers 160 farm-week statuses, including 61 explicit nonreports.
+The complete monitor details are included in the submission package.
 
 ### Fresh clone and final submission procedure
 
@@ -261,17 +302,15 @@ and proves all 17 DB tables unchanged by that notebook. It does not claim a seco
 machine or independent dependency installation. Source fingerprints normalize Git
 line endings; raw byte fingerprints do not. See `docs/evidence/m5_fresh_clone.json`.
 
-Refresh the run summary, real recovery evidence and tag-day monitor output after
-November 29's 20:15 run. `package_m5.py --final` refuses fewer than seven actual
+`package_m5.py --final` refuses fewer than seven actual
 consecutive local scheduled dates, absent verified real recovery, or stale clone
 proof for the current source/raw. Ordinary packaging creates an explicitly
 non-final preview. Both SQLite files are backed up while the runner lock excludes
 writers; raw ZIP CRCs and checksums are recorded. The package does not tag or upload.
 
-Submit repository URL, `pipeline_log.db`, `salmon_lice.db` and `raw_data.zip`.
-Optional monitor/validation/proof files accompany the local ZIP. Notebook/report/
-code stay in Git. Commit/push final evidence, then create `m5` only on the team's
-explicit instruction. Work after that tag belongs to M6. Keep the schedule running.
+The submission contains the repository URL, `pipeline_log.db`, `salmon_lice.db` and
+`raw_data.zip`. Monitor, validation and proof files accompany the local ZIP. The
+notebook, report and code are maintained in Git. Keep the schedule running after submission.
 
 ## 5. What can still go wrong
 
@@ -289,5 +328,5 @@ distinguished. The stricter freshness ALARM keeps this uncertainty visible. The
 21-day threshold may detect a whole stopped weekly feed only after that tolerance.
 Latest retrieved revisions are not a true historical as-of record. Full-history
 cleaning flags can change and must not leak future information into later models.
-The scheduled-day and two-week commit-history requirements cannot be manufactured;
-the remaining calendar evidence and final report update must genuinely occur.
+The seven consecutive calendar dates span less than seven full 24-hour periods.
+The two-week commit-history requirement depends on the actual contribution history.

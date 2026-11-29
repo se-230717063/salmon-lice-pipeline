@@ -84,14 +84,12 @@ both whole-feed clocks also remain WARN-capable. The independent monitor continu
 to ALARM on these farms' old measured values. See `docs/pipeline.md` and
 `docs/evidence/m5_operational_status.json` for the current operational result.
 
-## Operations to complete
+## Operations update
 
 The first actual scheduled pipeline completed on November 23. Egemen's monitor,
 independent task and completed failure drills are documented in `docs/pipeline.md`.
-The real missed-start experiment is scheduled for November 24-25; its recovery
-has not yet happened. Continue collecting seven days of real evidence. Task XML is an
+The missed-start experiment took place on November 24-25 and the recovery succeeded.
+The final run summary and experiment evidence are in `docs/pipeline.md`. Task XML is an
 export of the registered Windows S4U task; wake timers depend on machine support.
 After power loss, inspect a leftover lock and its PID before removing it; do not
 automatically steal a lock that may belong to a still-running writer.
-
-The `m3` and `m4` tags are preserved. No `m5` tag has been created.

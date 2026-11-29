@@ -1,0 +1,142 @@
+{
+  "phase": "before",
+  "captured_at": "2026-11-24T16:55:01Z",
+  "target_period": [
+    2026,
+    47
+  ],
+  "target_status_rows": 40,
+  "target_reported_temperature_rows": 18,
+  "target_lice_rows": 17,
+  "counts": {
+    "municipality": 371,
+    "locality": 2717,
+    "lice_weekly": 7122,
+    "sea_temperature_weekly": 10440,
+    "treatment_weekly": 839,
+    "treatment_event": 917,
+    "quarantine": 0
+  },
+  "monitor": [
+    {
+      "check": "last_success",
+      "status": "PASS",
+      "detail": {
+        "latest_complete_scheduled": "2026-11-24T12:15:03Z",
+        "max_age_hours": 26,
+        "latest_attempt_has_failure": false,
+        "future_clock_run_ids": []
+      }
+    },
+    {
+      "check": "gaps",
+      "status": "PASS",
+      "detail": {
+        "missing_scheduled_slots": [],
+        "grace_minutes": 30,
+        "lookback_days": 7
+      }
+    },
+    {
+      "check": "completeness",
+      "status": "PASS",
+      "detail": {
+        "expected_status_cells": 160,
+        "periods": [
+          [
+            2026,
+            43
+          ],
+          [
+            2026,
+            44
+          ],
+          [
+            2026,
+            45
+          ],
+          [
+            2026,
+            46
+          ]
+        ],
+        "missing_count": 0,
+        "missing_examples": [],
+        "explicit_nonreports": 59,
+        "rule": "40 weekly statuses; measurements required when source has_reported=1; nonreport is never zero"
+      }
+    },
+    {
+      "check": "freshness",
+      "status": "ALARM",
+      "detail": {
+        "now": "2026-11-24T16:55:01Z",
+        "max_age_days": 21,
+        "stale_entities": {
+          "10324": {
+            "temperature": "2026-01-12",
+            "lice": "2026-01-05"
+          },
+          "10328": {
+            "temperature": "2026-06-29",
+            "lice": "2026-06-29"
+          },
+          "11290": {
+            "temperature": "2026-09-07",
+            "lice": "2026-09-07"
+          },
+          "11312": {
+            "temperature": "2026-10-19",
+            "lice": "2026-10-19"
+          },
+          "11922": {
+            "temperature": "2026-08-10",
+            "lice": "2026-08-10"
+          },
+          "12652": {
+            "temperature": "2025-10-06",
+            "lice": "2025-10-06"
+          },
+          "12660": {
+            "temperature": "2026-08-10",
+            "lice": "2026-08-03"
+          },
+          "20559": {
+            "temperature": "2026-03-30",
+            "lice": "2026-03-30"
+          },
+          "31497": {
+            "temperature": "2026-03-30",
+            "lice": "2026-03-30"
+          },
+          "31557": {
+            "temperature": "2026-04-13",
+            "lice": "2026-04-13"
+          },
+          "31757": {
+            "temperature": "2026-09-07",
+            "lice": "2026-09-07"
+          },
+          "33197": {
+            "temperature": "2025-12-01",
+            "lice": "2025-11-17"
+          },
+          "33617": {
+            "temperature": "2025-08-18",
+            "lice": "2025-08-18"
+          },
+          "35377": {
+            "temperature": "2026-06-01",
+            "lice": "2026-06-01"
+          },
+          "36737": {
+            "temperature": "2026-06-15",
+            "lice": "2026-06-15"
+          }
+        },
+        "note": "Missing stock status prevents asserting inactivity; stale measurements remain visible"
+      }
+    }
+  ],
+  "raw_json_files": 3608
+}

@@ -1,0 +1,206 @@
+{
+  "phase": "after",
+  "captured_at": "2026-11-25T17:50:04Z",
+  "target_period": [
+    2026,
+    47
+  ],
+  "target_status_rows": 40,
+  "target_reported_temperature_rows": 22,
+  "target_lice_rows": 21,
+  "counts": {
+    "municipality": 371,
+    "locality": 2717,
+    "lice_weekly": 7126,
+    "sea_temperature_weekly": 10440,
+    "treatment_weekly": 839,
+    "treatment_event": 917,
+    "quarantine": 0
+  },
+  "monitor": [
+    {
+      "check": "last_success",
+      "status": "PASS",
+      "detail": {
+        "latest_complete_scheduled": "2026-11-25T17:15:03Z",
+        "max_age_hours": 26,
+        "latest_attempt_has_failure": false,
+        "future_clock_run_ids": []
+      }
+    },
+    {
+      "check": "gaps",
+      "status": "ALARM",
+      "detail": {
+        "missing_scheduled_slots": [
+          "2026-11-24T17:15:00Z",
+          "2026-11-25T12:15:00Z"
+        ],
+        "grace_minutes": 30,
+        "lookback_days": 7
+      }
+    },
+    {
+      "check": "completeness",
+      "status": "ALARM",
+      "detail": {
+        "expected_status_cells": 160,
+        "periods": [
+          [
+            2026,
+            44
+          ],
+          [
+            2026,
+            45
+          ],
+          [
+            2026,
+            46
+          ],
+          [
+            2026,
+            47
+          ]
+        ],
+        "missing_count": 1,
+        "missing_examples": [
+          [
+            45017,
+            2026,
+            47,
+            "reported_measurement_missing"
+          ]
+        ],
+        "explicit_nonreports": 63,
+        "rule": "40 weekly statuses; measurements required when source has_reported=1; nonreport is never zero"
+      }
+    },
+    {
+      "check": "freshness",
+      "status": "ALARM",
+      "detail": {
+        "now": "2026-11-25T17:50:04Z",
+        "max_age_days": 21,
+        "stale_entities": {
+          "10324": {
+            "temperature": "2026-01-12",
+            "lice": "2026-01-05"
+          },
+          "10328": {
+            "temperature": "2026-06-29",
+            "lice": "2026-06-29"
+          },
+          "11290": {
+            "temperature": "2026-09-07",
+            "lice": "2026-09-07"
+          },
+          "11312": {
+            "temperature": "2026-10-19",
+            "lice": "2026-10-19"
+          },
+          "11922": {
+            "temperature": "2026-08-10",
+            "lice": "2026-08-10"
+          },
+          "12652": {
+            "temperature": "2025-10-06",
+            "lice": "2025-10-06"
+          },
+          "12660": {
+            "temperature": "2026-08-10",
+            "lice": "2026-08-03"
+          },
+          "20559": {
+            "temperature": "2026-03-30",
+            "lice": "2026-03-30"
+          },
+          "31497": {
+            "temperature": "2026-03-30",
+            "lice": "2026-03-30"
+          },
+          "31557": {
+            "temperature": "2026-04-13",
+            "lice": "2026-04-13"
+          },
+          "31757": {
+            "temperature": "2026-09-07",
+            "lice": "2026-09-07"
+          },
+          "33197": {
+            "temperature": "2025-12-01",
+            "lice": "2025-11-17"
+          },
+          "33617": {
+            "temperature": "2025-08-18",
+            "lice": "2025-08-18"
+          },
+          "35377": {
+            "temperature": "2026-06-01",
+            "lice": "2026-06-01"
+          },
+          "36737": {
+            "temperature": "2026-06-15",
+            "lice": "2026-06-15"
+          }
+        },
+        "note": "Missing stock status prevents asserting inactivity; stale measurements remain visible"
+      }
+    }
+  ],
+  "raw_json_files": 4209,
+  "status": "real_missed_run_recovery_verified",
+  "before_captured_at": "2026-11-24T16:55:01Z",
+  "expected_missed_slots": [
+    "2026-11-24T17:15:00Z",
+    "2026-11-25T12:15:00Z"
+  ],
+  "recovery_run_id": "53a923f6eec74a99afdec8c9790a5762",
+  "recovery_run_time": "2026-11-25T17:15:03Z",
+  "acquisition": {
+    "last_success": "2026-11-25T17:15:03Z",
+    "first_year": 2022,
+    "last_year": 2026,
+    "mode": "full_annual_replay",
+    "requests": 601,
+    "cohort_sha256": "ba7083a1878b92734c2d1ce189151270737d38b77576739131af7d2bd14c35e8",
+    "sources": {
+      "localities": {
+        "requests": 1,
+        "saved": 1,
+        "rows": 2717,
+        "empty": 0
+      },
+      "lice": {
+        "requests": 200,
+        "saved": 200,
+        "rows": 7126,
+        "empty": 3
+      },
+      "temperature": {
+        "requests": 200,
+        "saved": 200,
+        "rows": 10440,
+        "empty": 0
+      },
+      "treatments": {
+        "requests": 200,
+        "saved": 200,
+        "rows": 839,
+        "empty": 34
+      }
+    }
+  },
+  "raw_to_db": {
+    "lice": {
+      "verified_latest_raw_keys": 7126,
+      "mismatches": 0
+    },
+    "temperature": {
+      "verified_latest_raw_keys": 10440,
+      "mismatches": 0
+    }
+  },
+  "target_lice_row_change": 4,
+  "note": "A zero row delta is reported honestly if the weekly source did not change during the gap."
+}

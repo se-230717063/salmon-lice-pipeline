@@ -1,6 +1,6 @@
 {
-  "tested_commit": "e8dd91dca38169d71541585bcc8ce77efe9d70e0",
-  "run_time": "2026-11-23T12:31:58Z",
+  "tested_commit": "43a369c29e3fa46d5e8a8d9130ca928f379c6157",
+  "run_time": "2026-11-29T17:54:25Z",
   "fresh_git_clone": true,
   "offline_runner_exit_code": 0,
   "m4_notebook_exit_code": 0,
@@ -10,8 +10,8 @@
     "files": 56
   },
   "raw_fingerprint": {
-    "sha256": "1f6f1b7701e7873cbc4fe6047559043ddb43ca57a1bcdbed3a764f4c98f38c73",
-    "files": 2406
+    "sha256": "4ba3a17c9e66fd8b6261fc42d4b2d265e81addd36daf8d5033f4aec944c0d91f",
+    "files": 8363
   },
   "figure_count": 6
 }
