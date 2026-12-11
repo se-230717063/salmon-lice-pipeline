@@ -327,3 +327,16 @@ python notebooks/package_m5.py --final  # requires real seven-day/recovery/clone
 
 The report contains the run-log summary and November 29 monitor result. The package includes
 the separate run-log DB, built DB, raw ZIP and repository URL. Keep the schedule running after submission.
+
+## Serving layer
+
+M6 — serving layer built and validated by the offline pipeline since 11 December 2026.
+One row in `serving_farm_week` represents one cohort farm in one due ISO reporting week.
+See the [design, diagram, query plans and validation evidence](docs/design.md).
+
+```sh
+python src/run_pipeline.py --skip-ingest
+python src/measure.py
+```
+
+Use `--scale` with the measurement command to include the synthetic 100x benchmark.

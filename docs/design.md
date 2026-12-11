@@ -27,3 +27,63 @@ The [registry query](../notebooks/m6_registry_history.py) counts distinct observ
 ## Core-to-serving acceptance
 
 The [read-only comparison](../notebooks/check_m6_handoff.py) checks Q1 per farm-year, Q2 per calendar week and Q3 with independent core aggregation. For 2022–2025, both the frozen M4 submission database and the 11 December offline rebuild gave 120/6004 primary and 44/5881 strict reports at ≥0.5. The coverage subset has 3306 reports, 71 farm-years and 37 farms. At ≥0.2 the matched warm-minus-cold contrast is +20.86554 percentage points across 31 farms and 53 farm-years. These historical results are regression targets on the M4 data version. Current revisions are compared against their own clean core.
+
+
+## Physical design
+
+The 11 December offline rebuild used the available raw archive and a fixed rule clock of 10:00 UTC. The clock selects due weeks. Archived revisions may have arrived later. The operating log supplies scheduled load counts through that clock. The largest raw and clean tables tie at 10,440 weekly temperature statuses. Their source key count was flat over the observed interval because annual source responses already include placeholders. At this measured net rate there is no finite 100x date. New years or a larger cohort would change that projection.
+
+Q1 reads rows in the composite primary-key order, which groups farm-years together. Q2 scans the small table and uses a temporary B-tree to group weeks. Q3 streams farm-year groups using the primary key, then groups the resulting differences by farm. Each timing below is the median of five executions after one warm-up. Plans and timings use the same 2022-2025 parameters for every variant.
+
+The candidate covering index for Q2 avoids the temporary grouping tree. On disposable database copies it saved about 0.32 ms per Q2 execution, cost 233,472 compacted bytes, and increased the timed build by about 71 ms in this trial. Build timings are single observations and vary with machine load. The deployed serving table uses only its primary key. Weekly analytical refreshes do not justify the extra build cost for this workload. Reconsider a week index if weekly coverage becomes a frequent interactive query. At 100 times the current serving row count the synthetic Q2 scan took about 0.60 seconds. SQLite fits the present single-writer workload. At that larger size we would benchmark a covering week index first and consider columnar storage for repeated full-history scans. The scale test expands the number of farm IDs while holding the period and distribution constant.
+
+Reproduce on the course project layout with a fresh offline build and its matching rule clock. The index experiments build and compact two disposable copies. The original database is opened read-only. The model for growth uses net change in stored keys, not the number of HTTP requests.
+
+```sh
+python src/run_pipeline.py --skip-ingest --run-time 2026-12-11T10:00:00Z
+python src/measure.py --run-time 2026-12-11T10:00:00Z --scale
+```
+
+### Measurement output
+
+```text
+24 localities_20261010T170451Z localities_20261211T102741Z
+aquaCultureRegistryVersion 40 40
+municipality 40 0
+municipalityNo 40 0
+name 40 0
+SQLite 3.50.4 file bytes 4808704
+{"lice_weekly": 7181, "lice_weekly_clean": 7181, "locality": 2717, "locality_clean": 2717, "locality_identity_mapping": 0, "locality_name_mapping": 3, "municipality": 371, "municipality_clean": 371, "municipality_name_mapping": 0, "quarantine": 0, "sea_temperature_weekly": 10440, "sea_temperature_weekly_clean": 10440, "serving_farm_week": 10280, "treatment_event": 931, "treatment_event_clean": 931, "treatment_value_mapping": 8, "treatment_weekly": 851, "treatment_weekly_clean": 851}
+Largest: ['sea_temperature_weekly', 'sea_temperature_weekly_clean'] growth: (datetime.date(2026, 11, 23), 10440) to (datetime.date(2026, 12, 10), 10440), net rows/day=0.000, days to 100x=no finite date at this rate
+m6_thresholds (1.246, ['SCAN serving_farm_week USING INDEX sqlite_autoindex_serving_farm_week_1'])
+m6_weekly_coverage (1.831, ['SCAN serving_farm_week', 'USE TEMP B-TREE FOR GROUP BY'])
+m6_warm_cold (1.113, ['CO-ROUTINE farms', 'CO-ROUTINE rates', 'SCAN serving_farm_week USING INDEX sqlite_autoindex_serving_farm_week_1', 'SCAN rates', 'USE TEMP B-TREE FOR GROUP BY', 'SCAN farms'])
+M4 comparison (farms, farm-years, difference pp): (31, 53, 20.865540283494227)
+At 0.5 (primary n/hits, strict n/hits): (6004, 120, 5881, 44)
+Qualified (reports, farm-years, farms): (3306, 71, 37)
+Q2 index False build ms 66.31 compact bytes 4706304 query ms and plan (1.866, ['SCAN serving_farm_week', 'USE TEMP B-TREE FOR GROUP BY'])
+100x farm-weeks 1028000 Q2 ms and plan (598.138, ['SCAN serving_farm_week', 'USE TEMP B-TREE FOR GROUP BY'])
+Q2 index True build ms 137.31 compact bytes 4939776 query ms and plan (1.546, ['SCAN serving_farm_week USING COVERING INDEX by_serving_week'])
+```
+
+## Validation
+
+A fresh offline runner completed load, clean, serving build and validation. All five serving STOP checks passed. The coverage WARN counted 89 completed farm-years below the 75% comparison threshold. All expected weeks remain available for auditing. The M4 notebook executed against the rebuilt database with identical before and after hashes for all 18 tables.
+
+The drill script copies the project code and mappings to a temporary directory and runs a separate offline pipeline for each corruption. For the duplicate drill it also removes the primary key only in the temporary schema. Each failed run returned exit code 1 at validation. Some corruptions trigger a second check, as deleting or repeating a real observation can change its annual mean.
+
+| Deliberate error | Validator output from the injected fault | Runner exit |
+|---|---|---:|
+| Delete one due farm-week | STOP serving_grid missing=1, extra=0, wrong week start=0 | 1 |
+| Insert one duplicate farm-week | STOP serving_unique duplicate farm-weeks=1 | 1 |
+| Clear one source timestamp | STOP serving_core clean value/status/version mismatches=1 | 1 |
+| Flip one threshold contribution | STOP serving_parts contribution or eligibility mismatches=1 | 1 |
+| Increase one valid lice observation | STOP serving_means farm-year means disagree=1 | 1 |
+
+The clean comparison checks both feeds and their flags separately, including NULL values. The contribution check verifies both numerator and denominator, temperature regime and annual eligibility. The final numerical check recomputes the mean from the clean observations for each farm-year. The grain is a wide table with a natural composite key. Grid reconciliation checks membership against both the cohort and the due ISO calendar. No versioned dimension is joined.
+
+Reproduce the experiments with `python notebooks/check_m6_drills.py --raw-dir data/raw --run-time 2026-12-11T10:00:00Z`. The recorded drills used the frozen M4 raw archive and its October 10 rule clock. The production runner has no fault-injection switch for this layer.
+
+## Limits
+
+The weekly source cannot establish a fish-weighted mean or a farm-specific legal threshold. Neither source revision timestamps nor annual coverage establish what was known at prediction time. A regional history query would require dated geography, and comparison with unreported farms requires information on stock status. For a future forecast, first reconstruct which revisions were available at each prediction cutoff.

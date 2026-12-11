@@ -58,3 +58,6 @@ logs/
 tmp/m5/
 output/m5_submission/
 output/m5_submission.zip
+
+# Disposable M6 test databases, notebooks and archived fixtures
+tmp/m6/
