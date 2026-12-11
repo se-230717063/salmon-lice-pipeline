@@ -330,7 +330,7 @@ the separate run-log DB, built DB, raw ZIP and repository URL. Keep the schedule
 
 ## Serving layer
 
-M6 — serving layer built and validated by the offline pipeline since 11 December 2026.
+M6 — serving layer built and validated by the pipeline since 11 December 2026.
 One row in `serving_farm_week` represents one cohort farm in one due ISO reporting week.
 See the [design, diagram, query plans and validation evidence](docs/design.md).
 

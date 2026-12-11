@@ -22,7 +22,7 @@ A single wide table supports all three questions through grouping. Separate date
 
 The stable source locality number identifies a farm. The serving table carries no mutable farm description. In the core, farm name, municipality code and municipality name use the latest registry observation (Type 1). None of these three attributes changed for a cohort identifier in the available snapshots. Registry version also uses Type 1 as retrieval metadata; a release-number update alone gives no evidence of relocation. If a future move, merger or ID reuse breaks comparability, investigate the source and record the identity break before publishing historical geographic comparisons. A change seen between snapshots can only be dated to that observation interval without a source effective date.
 
-The [registry query](../notebooks/m6_registry_history.py) counts distinct observed values per farm and attribute. Across 24 archived registry responses from 10 October through 11 December 2026, all 40 cohort IDs appeared. Changed farms: name 0, municipality code 0, municipality name 0, registry version 40. The archive is observational and cannot exclude changes between downloads.
+The [registry query](../notebooks/m6_registry_history.py) counts distinct observed values per farm and attribute. Across 25 archived registry responses from 10 October through 11 December 2026, all 40 cohort IDs appeared. Changed farms: name 0, municipality code 0, municipality name 0, registry version 40. The archive is observational and cannot exclude changes between downloads.
 
 ## Core-to-serving acceptance
 
@@ -31,39 +31,39 @@ The [read-only comparison](../notebooks/check_m6_handoff.py) checks Q1 per farm-
 
 ## Physical design
 
-The 11 December offline rebuild used the available raw archive and a fixed rule clock of 10:00 UTC. The clock selects due weeks. Archived revisions may have arrived later. The operating log supplies scheduled load counts through that clock. The largest raw and clean tables tie at 10,440 weekly temperature statuses. Their source key count was flat over the observed interval because annual source responses already include placeholders. At this measured net rate there is no finite 100x date. New years or a larger cohort would change that projection.
+The 11 December offline rebuild used the available raw archive and a fixed rule clock of 11:38:39 UTC. The clock selects due weeks. Archived revisions may have arrived later. The operating log supplies scheduled load counts through that clock. The largest raw and clean tables tie at 10,440 weekly temperature statuses. Their source key count was flat over the observed interval because annual source responses already include placeholders. At this measured net rate there is no finite 100x date. New years or a larger cohort would change that projection.
 
 Q1 reads rows in the composite primary-key order, which groups farm-years together. Q2 scans the small table and uses a temporary B-tree to group weeks. Q3 streams farm-year groups using the primary key, then groups the resulting differences by farm. Each timing below is the median of five executions after one warm-up. Plans and timings use the same 2022-2025 parameters for every variant.
 
-The candidate covering index for Q2 avoids the temporary grouping tree. On disposable database copies it saved about 0.32 ms per Q2 execution, cost 233,472 compacted bytes, and increased the timed build by about 71 ms in this trial. Build timings are single observations and vary with machine load. The deployed serving table uses only its primary key. Weekly analytical refreshes do not justify the extra build cost for this workload. Reconsider a week index if weekly coverage becomes a frequent interactive query. At 100 times the current serving row count the synthetic Q2 scan took about 0.60 seconds. SQLite fits the present single-writer workload. At that larger size we would benchmark a covering week index first and consider columnar storage for repeated full-history scans. The scale test expands the number of farm IDs while holding the period and distribution constant.
+The candidate covering week index removes the temporary grouping tree at the cost of extra storage and index construction on every rebuild. The paired measurements below use compacted copies with the same data. At the current weekly analytical frequency, the primary key alone supports all three questions. The 100-fold benchmark expands farm IDs while preserving dates and value distributions. For a frequently refreshed dashboard at that scale we would benchmark the covering index before changing the SQLite storage engine.
 
 Reproduce on the course project layout with a fresh offline build and its matching rule clock. The index experiments build and compact two disposable copies. The original database is opened read-only. The model for growth uses net change in stored keys, not the number of HTTP requests.
 
 ```sh
-python src/run_pipeline.py --skip-ingest --run-time 2026-12-11T10:00:00Z
-python src/measure.py --run-time 2026-12-11T10:00:00Z --scale
+python src/run_pipeline.py --skip-ingest --run-time 2026-12-11T11:38:39Z
+python src/measure.py --run-time 2026-12-11T11:38:39Z --scale
 ```
 
 ### Measurement output
 
 ```text
-24 localities_20261010T170451Z localities_20261211T102741Z
+25 localities_20261010T170451Z localities_20261211T111810Z
 aquaCultureRegistryVersion 40 40
 municipality 40 0
 municipalityNo 40 0
 name 40 0
-SQLite 3.50.4 file bytes 4808704
+SQLite 3.50.4 file bytes 4874240
 {"lice_weekly": 7181, "lice_weekly_clean": 7181, "locality": 2717, "locality_clean": 2717, "locality_identity_mapping": 0, "locality_name_mapping": 3, "municipality": 371, "municipality_clean": 371, "municipality_name_mapping": 0, "quarantine": 0, "sea_temperature_weekly": 10440, "sea_temperature_weekly_clean": 10440, "serving_farm_week": 10280, "treatment_event": 931, "treatment_event_clean": 931, "treatment_value_mapping": 8, "treatment_weekly": 851, "treatment_weekly_clean": 851}
-Largest: ['sea_temperature_weekly', 'sea_temperature_weekly_clean'] growth: (datetime.date(2026, 11, 23), 10440) to (datetime.date(2026, 12, 10), 10440), net rows/day=0.000, days to 100x=no finite date at this rate
-m6_thresholds (1.246, ['SCAN serving_farm_week USING INDEX sqlite_autoindex_serving_farm_week_1'])
-m6_weekly_coverage (1.831, ['SCAN serving_farm_week', 'USE TEMP B-TREE FOR GROUP BY'])
-m6_warm_cold (1.113, ['CO-ROUTINE farms', 'CO-ROUTINE rates', 'SCAN serving_farm_week USING INDEX sqlite_autoindex_serving_farm_week_1', 'SCAN rates', 'USE TEMP B-TREE FOR GROUP BY', 'SCAN farms'])
+Largest: ['sea_temperature_weekly', 'sea_temperature_weekly_clean'] growth: (datetime.date(2026, 11, 23), 10440) to (datetime.date(2026, 12, 11), 10440), net rows/day=0.000, days to 100x=no finite date at this rate
+m6_thresholds (1.275, ['SCAN serving_farm_week USING INDEX sqlite_autoindex_serving_farm_week_1'])
+m6_weekly_coverage (1.848, ['SCAN serving_farm_week', 'USE TEMP B-TREE FOR GROUP BY'])
+m6_warm_cold (1.127, ['CO-ROUTINE farms', 'CO-ROUTINE rates', 'SCAN serving_farm_week USING INDEX sqlite_autoindex_serving_farm_week_1', 'SCAN rates', 'USE TEMP B-TREE FOR GROUP BY', 'SCAN farms'])
 M4 comparison (farms, farm-years, difference pp): (31, 53, 20.865540283494227)
 At 0.5 (primary n/hits, strict n/hits): (6004, 120, 5881, 44)
 Qualified (reports, farm-years, farms): (3306, 71, 37)
-Q2 index False build ms 66.31 compact bytes 4706304 query ms and plan (1.866, ['SCAN serving_farm_week', 'USE TEMP B-TREE FOR GROUP BY'])
-100x farm-weeks 1028000 Q2 ms and plan (598.138, ['SCAN serving_farm_week', 'USE TEMP B-TREE FOR GROUP BY'])
-Q2 index True build ms 137.31 compact bytes 4939776 query ms and plan (1.546, ['SCAN serving_farm_week USING COVERING INDEX by_serving_week'])
+Q2 index False build ms 66.6 compact bytes 4706304 query ms and plan (1.89, ['SCAN serving_farm_week', 'USE TEMP B-TREE FOR GROUP BY'])
+100x farm-weeks 1028000 Q2 ms and plan (314.234, ['SCAN serving_farm_week', 'USE TEMP B-TREE FOR GROUP BY'])
+Q2 index True build ms 90.79 compact bytes 4939776 query ms and plan (0.674, ['SCAN serving_farm_week USING COVERING INDEX by_serving_week'])
 ```
 
 ## Validation
@@ -82,8 +82,12 @@ The drill script copies the project code and mappings to a temporary directory a
 
 The clean comparison checks both feeds and their flags separately, including NULL values. The contribution check verifies both numerator and denominator, temperature regime and annual eligibility. The final numerical check recomputes the mean from the clean observations for each farm-year. The grain is a wide table with a natural composite key. Grid reconciliation checks membership against both the cohort and the due ISO calendar. No versioned dimension is joined.
 
-Reproduce the experiments with `python notebooks/check_m6_drills.py --raw-dir data/raw --run-time 2026-12-11T10:00:00Z`. The recorded drills used the frozen M4 raw archive and its October 10 rule clock. The production runner has no fault-injection switch for this layer.
+Reproduce the experiments with `python notebooks/check_m6_drills.py --raw-dir data/raw --run-time 2026-12-11T11:38:39Z`. The recorded drills used the frozen M4 raw archive and its October 10 rule clock. The production runner has no fault-injection switch for this layer.
 
 ## Limits
 
 The weekly source cannot establish a fish-weighted mean or a farm-specific legal threshold. Neither source revision timestamps nor annual coverage establish what was known at prediction time. A regional history query would require dated geography, and comparison with unreported farms requires information on stock status. For a future forecast, first reconstruct which revisions were available at each prediction cutoff.
+
+## Operational build evidence
+
+On 11 December the registered Windows task was started on demand at 14:18 local time. Its five logged steps completed with exit code 0 (run `6dfbabc21804436684e3f17b014ac93a`). An offline rebuild from the resulting archive completed under run `231d9fbddd564af8b6f1ca4a090101c1`. The packaged run log records both invocations. The 15:15 and 20:15 daily triggers continue to use the same runner.
