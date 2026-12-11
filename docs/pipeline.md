@@ -205,7 +205,7 @@ an older export from November 23 and is not the final summary.
 | Step failure | Load failure and a clean failure after 22,000 writes; exit 1; no later steps; all affected tables unchanged on disposable copies |
 | Hang | Disposable load sleeps; short runner timeout produces 124 and a failed log row |
 | Concurrent runs | First holds the lock; second exits 75 and adds no step |
-| Real missed runs | Performed on Nov 24 20:15 and Nov 25 15:15; recovery run on Nov 25 20:15 succeeded (see next section). `docs/evidence/m5_failure_drills.json` was written on Nov 23 and still says `not_yet_performed`; that file predates the experiment and is not updated, the real result is in `docs/evidence/m5_missed_run_recovery.json` |
+| Real missed runs | The monitor detected both missed starts and the Nov 25 20:15 run recovered the gap. See [the recovery evidence](evidence/m5_missed_run_recovery.json). |
 | Old file after newer data | Replaying fixed older raw cannot overwrite a newer corrected value |
 
 `notebooks/check_m5_drills.py` writes `docs/evidence/m5_failure_drills.json`.

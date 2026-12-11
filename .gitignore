@@ -61,3 +61,6 @@ output/m5_submission.zip
 
 # Disposable M6 test databases, notebooks and archived fixtures
 tmp/m6/
+tmp/m6-work/
+output/m6_submission/
+output/m6_submission.zip
