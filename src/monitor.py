@@ -8,7 +8,9 @@ import sqlite3
 
 from db import DB_PATH, ROOT, connect
 from pipeline_runtime import iso_time, parse_time, run_clock, wall_time
-from run_pipeline import LOG_PATH, STEPS
+from run_pipeline import LOG_PATH
+from run_contract import completed_steps
+from reporting_calendar import latest_due_monday
 
 LOCAL_ZONE = timezone(timedelta(hours=3))  # Turkey UTC+3 throughout the project period.
 SCHEDULE_TIMES = ((15,15),(20,15))  # Actual Windows triggers; unequal 5h/19h gaps.
@@ -41,9 +43,7 @@ def item(name, passed, detail):
 
 
 def due_periods(clock):
-    day = clock.date()
-    lag = 14 if day.weekday()<2 else 7  # Reports for last week due following Tuesday.
-    monday = day-timedelta(days=day.weekday()+lag)
+    monday = latest_due_monday(clock)
     return [(monday-timedelta(weeks=i)).isocalendar()[:2] for i in reversed(range(COMPLETENESS_WEEKS))]
 
 
@@ -65,19 +65,18 @@ def check_runs(log_path, clock):
     try:
         con = connect(log_path,read_only=True)
         try:
-            rows = con.execute("SELECT run_id,run_time,step,exit_code FROM pipeline_run WHERE run_kind='scheduled' ORDER BY run_time,started_at").fetchall()
+            rows = con.execute("SELECT run_id,run_time,step,exit_code,detail FROM pipeline_run WHERE run_kind='scheduled' ORDER BY run_time,started_at").fetchall()
         finally:
             con.close()
         runs = defaultdict(list)
         future = []
-        for identifier,stamp,step,code in rows:
+        for identifier,stamp,step,code,detail in rows:
             moment = parse_time(stamp)
             if moment>clock:
                 future.append(identifier)
             else:
-                runs[identifier].append((moment,step,code))
-        successes = [group[0][0] for group in runs.values() if len(group)==len(STEPS) and
-                     {r[1] for r in group}==set(STEPS) and all(r[2]==0 for r in group)]
+                runs[identifier].append((moment,step,code,detail))
+        successes = [group[0][0] for group in runs.values() if completed_steps(r[1:] for r in group)]
         last = max(successes) if successes else None
         latest = max(runs.values(),key=lambda group:group[0][0]) if runs else []
         recent_failure = any(row[2]!=0 for row in latest)

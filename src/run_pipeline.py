@@ -8,12 +8,13 @@ import subprocess
 import sys
 import uuid
 
+from run_contract import STEPS
 from db import DB_PATH, ROOT, connect
 from pipeline_runtime import iso_time, run_clock, wall_time
 
 LOG_PATH = ROOT / "data/pipeline_log.db"
 LOCK_PATH = ROOT / "data/pipeline.lock"
-STEPS = ("src/ingest.py", "src/load.py", "src/clean.py", "src/validate.py")
+
 CREATE_LOG = """CREATE TABLE IF NOT EXISTS pipeline_run (
     run_id TEXT NOT NULL, run_time TEXT NOT NULL, step TEXT NOT NULL,
     started_at TEXT NOT NULL, finished_at TEXT NOT NULL, exit_code INTEGER NOT NULL,

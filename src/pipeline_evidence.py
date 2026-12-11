@@ -6,7 +6,7 @@ import json
 
 from db import ROOT, connect
 from pipeline_runtime import parse_time
-from run_pipeline import STEPS
+from run_contract import completed_steps
 
 
 def fingerprint(root=ROOT, *, raw=False):
@@ -38,9 +38,10 @@ def run_summary(log_path):
     runs = []
     for identifier,group in groupby(rows,key=lambda row:row[0]):
         group = list(group)
-        full = (len(group)==len(STEPS) and {r[3] for r in group}==set(STEPS) and all(r[4]==0 for r in group))
+        complete = completed_steps((r[3:] for r in group), rebuild=group[0][2]=='rebuild')
+        full = complete and group[0][2]!='rebuild'
         runs.append({'run_id':identifier,'run_time':group[0][1],'kind':group[0][2],
-                     'fully_successful_live':full,'failed_steps':[r[3] for r in group if r[4]!=0]})
+                     'complete':complete, 'fully_successful_live':full,'failed_steps':[r[3] for r in group if r[4]!=0]})
     scheduled = sorted(row['run_time'] for row in runs if row['kind']=='scheduled' and row['fully_successful_live'])
     days = sorted({parse_time(stamp).astimezone(timezone(timedelta(hours=3))).date() for stamp in scheduled})
     longest = current = 0

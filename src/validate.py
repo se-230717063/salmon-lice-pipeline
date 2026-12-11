@@ -10,6 +10,7 @@ from pathlib import Path
 import sqlite3
 
 import clean_config
+from reporting_calendar import latest_due_monday
 from db import DB_PATH, ROOT, connect
 from pipeline_runtime import run_clock
 
@@ -111,8 +112,7 @@ def validate(db_path=DB_PATH, *, run_time=None, volume=None, typical_volume=None
         temperature = con.execute('SELECT l.locality_no, t.year, t.week, t.sea_temperature, t.retrieved_at, t.sea_temperature_flag FROM sea_temperature_weekly_clean t JOIN locality l USING(locality_key)').fetchall()
         shares = defaultdict(lambda:[0,0])
         latest = clock.date()
-        lag_days = 14 if latest.weekday()<2 else 7
-        expected = (latest-timedelta(days=latest.weekday()+lag_days)).isocalendar()[:2]
+        expected = latest_due_monday(clock).isocalendar()[:2]
         statuses = {number:(reported,stamp) for number,reported,stamp in con.execute(
             'SELECT l.locality_no,t.has_reported,t.retrieved_at FROM sea_temperature_weekly t JOIN locality l USING(locality_key) WHERE t.year=? AND t.week=?',expected)}
         current = set()
