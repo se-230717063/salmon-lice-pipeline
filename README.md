@@ -205,6 +205,8 @@ ORDER BY FLOOR(t.sea_temperature / 2.0);
 ---
 
 ## Status
+M6 — serving layer built and validated by the pipeline since 2026-12-11. The design and measurements are in [the serving-layer report](docs/design.md).
+
 M5 — pipeline running on a schedule since 2026-11-23 on Cagatay's Windows machine.
 M4 exploration is complete at `m4`; the M3 snapshot remains `m3`.
 
@@ -335,8 +337,8 @@ One row in `serving_farm_week` represents one cohort farm in one due ISO reporti
 See the [design, diagram, query plans and validation evidence](docs/design.md).
 
 ```sh
-python src/run_pipeline.py --skip-ingest
-python src/measure.py
+python src/run_pipeline.py --skip-ingest --run-time 2026-12-11T11:38:39Z
+python src/measure.py --run-time 2026-12-11T11:38:39Z --scale
 ```
 
-Use `--scale` with the measurement command to include the synthetic 100x benchmark.
+Use the submitted raw archive and run log to reproduce the report. The fixed clock gives 10,280 farm-weeks. Running with the current clock adds 40 rows for each additional due week.

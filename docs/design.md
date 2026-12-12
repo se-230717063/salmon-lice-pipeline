@@ -10,7 +10,23 @@ One row of `serving_farm_week` represents one cohort farm in one due ISO reporti
 | Q2. How many cohort farms had usable lice measurements each week? Monitoring analyst. | Count those same observations by source ISO week against the 40-farm reporting calendar. | [Weekly coverage](../sql/queries/m6_weekly_coverage.sql) | Each weekly review. Expected farms include missing reports. |
 | Q3. Within the same farms, how does threshold frequency differ between warm and cold weeks? EDA analyst. | [Paired clean reports](../sql/queries/m4_egemen_pairs.sql), with qualified farm-years from Q1. The [acceptance script](../notebooks/check_m6_handoff.py) implements all three core reductions. | [Matched comparison](../sql/queries/m6_warm_cold.sql) | Each analytical refresh. Use complete ISO years with 75% primary-valid annual coverage and six paired weeks in each regime. Average differences across years within farm, then equally across farms. |
 
-`cohort × due ISO weeks → left join clean lice and clean temperature on farm/year/week → serving_farm_week → Q1, Q2, Q3`
+```mermaid
+flowchart LR
+    G["40 farms × due ISO weeks"] --> S["serving_farm_week<br/>PK: locality_no, iso_year, iso_week"]
+    L["Clean lice observations"] -->|left join| S
+    T["Clean temperature and reporting status"] -->|left join| S
+    S --> Q["Q1 threshold shares · Q2 coverage · Q3 warm/cold"]
+```
+
+### Table or view
+
+We use a physical TABLE so the pipeline builds the weekly grid once and validates the exact rows shared by all three queries. A VIEW would repeat the joins and coverage calculation at query time.
+
+| Measure | Aggregation across farm-weeks |
+|---|---|
+| Valid-report and threshold-hit indicators | Additive. Sum hits and eligible reports separately. |
+| Threshold share or weekly report mean | Non-additive. Recompute from the sums and counts at the requested grain. |
+| Valid weeks in a farm-year | Repeated annual count. Read once per farm-year before combining years. |
 
 The materialized grid centralizes flags, expected weeks and coverage before validation. A missing source-status row has NULL status; an explicit nonreport has 0. A missing measure has NULL value. Validity indicators and threshold hits contribute 0 or 1; sum them across disjoint farm-weeks. The primary lice filter accepts ok and unusual high/low, the strict filter only ok. Temperature also accepts suspect stuck/spike in the primary comparison. Warm means 12 ≤ T < 16 °C and cold means 4 ≤ T < 8 °C. The two lice thresholds (≥0.2 and ≥0.5 lice/fish) are analytical. Farm-specific legal spring windows require verified regional attribution.
 
@@ -19,6 +35,13 @@ Weekly averages and resulting rates are non-additive. For an equally weighted av
 A single wide table supports all three questions through grouping. Separate date and locality dimensions would add joins without providing another required grouping attribute. Historical regional questions or a second fact table sharing the calendar would justify revisiting a star. Build and insert run in a single transaction after cleaning.
 
 ## Attribute history
+
+| Core attribute | History decision | Evidence or reason |
+|---|---|---|
+| Farm name | Type 1 | No cohort farm changed name in the archived observations. |
+| Municipality code | Type 1 | No change observed for a cohort farm. Historical geography would require dated assignments. |
+| Municipality name | Type 1 | No change observed. The three questions use the farm identifier. |
+| Registry version | Type 1 | All 40 farms changed version. This field identifies a registry release. |
 
 The stable source locality number identifies a farm. The serving table carries no mutable farm description. In the core, farm name, municipality code and municipality name use the latest registry observation (Type 1). None of these three attributes changed for a cohort identifier in the available snapshots. Registry version also uses Type 1 as retrieval metadata; a release-number update alone gives no evidence of relocation. If a future move, merger or ID reuse breaks comparability, investigate the source and record the identity break before publishing historical geographic comparisons. A change seen between snapshots can only be dated to that observation interval without a source effective date.
 
