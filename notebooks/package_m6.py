@@ -37,7 +37,7 @@ def package():
         backup(LOG_PATH, out / LOG_PATH.name)
         con = connect(out / LOG_PATH.name, read_only=True)
         try:
-            last = con.execute('SELECT run_id,run_kind FROM pipeline_run ORDER BY rowid DESC LIMIT 1').fetchone()
+            last = con.execute('SELECT run_id,run_kind,run_time,finished_at FROM pipeline_run ORDER BY rowid DESC LIMIT 1').fetchone()
             if last is None:
                 raise ValueError('No logged runs')
             rows = con.execute('SELECT step,exit_code,detail FROM pipeline_run WHERE run_id=? ORDER BY rowid',
@@ -57,7 +57,8 @@ def package():
     (out/'repository_url.txt').write_text('https://github.com/se-230717063/salmon-lice-pipeline\n',encoding='utf-8')
     files = [DB_PATH.name, LOG_PATH.name, 'raw_data.zip', 'repository_url.txt']
     manifest = {'source_commit': subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
-                'last_run_id':last[0], 'sha256':{}}
+                'data_build_run_id':last[0], 'data_build_run_time_utc':last[2],
+                'last_run_id':last[0], 'log_through_utc':last[3], 'sha256':{}}
     for name in files:
         with (out/name).open('rb') as stream:
             manifest['sha256'][name] = hashlib.file_digest(stream,'sha256').hexdigest()

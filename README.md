@@ -282,13 +282,17 @@ and [m4_verification.json](docs/evidence/m4_verification.json); older Cagatay-na
 `python notebooks/package_m4.py` prepares the ignored local `output/m4_submission/` folder with the
 built database, raw ZIP, repository URL and verification manifest. It does not tag or upload the project.
 
-## Pipeline (M5)
+## Pipeline (M5 and M6)
 
 ```bash
-python src/run_pipeline.py                # ingest, load, clean, validate
+python src/run_pipeline.py                # ingest, load, clean, build_serving, validate
 python src/run_pipeline.py --skip-ingest  # rebuild from landed raw, no network
 python src/monitor.py                     # independent PASS/ALARM checks
 ```
+
+M6 runs five steps online and four with `--skip-ingest`. Both paths rebuild the serving
+table before validation. The monitor checks each run against its own `expected_steps`
+so the four-step online runs recorded in November remain valid M5 evidence.
 
 Windows schedules the pipeline at **15:15 and 20:15 Europe/Istanbul**, and the independent
 monitor at **15:50 and 20:50**. Actual task exports are in `ops/task_scheduler.xml` and

@@ -65,6 +65,10 @@ def measure(db, log, clock, scale):
             sizes[name] = con.execute('SELECT COUNT(*) FROM "'+name+'"').fetchone()[0]
         print('SQLite',sqlite3.sqlite_version,'file bytes',db.stat().st_size)
         print(json.dumps(sizes,sort_keys=True))
+        farms = con.execute('SELECT COUNT(DISTINCT locality_no) FROM serving_farm_week').fetchone()[0]
+        if farms:
+            weeks = 99 * sizes['serving_farm_week'] / farms
+            print(f'Fixed cohort: {farms} rows/due week, weeks to 100x={weeks:g}, years={weeks*7/365.2425:.1f}')
         largest = max(sizes,key=sizes.get)
         # Clean weekly rows retain the source grain. Use M5 source-table counts.
         source = largest.removesuffix('_clean')

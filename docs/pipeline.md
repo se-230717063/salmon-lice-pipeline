@@ -10,7 +10,11 @@ flowchart LR
     L --> M2[SQLite source tables]
     M2 --> C[clean.py]
     C --> M3[Clean tables and mappings]
-    M3 --> V[validate.py]
+    M3 --> B[build_serving.py]
+    B --> S[serving_farm_week]
+    S --> V[validate.py]
+    M3 --> V
+    M2 --> V
     R[run_pipeline.py] -. processes, clock, lock, timeouts .-> I
     R -. durable step results .-> LOG[pipeline_log.db]
     LOG --> MON[monitor.py: independent Windows task]
@@ -23,7 +27,8 @@ flowchart LR
 | ingest | Registered API client, fixed 40-farm cohort, UTC run clock | Original response bytes; success checkpoint | Source annual endpoints while history remains available |
 | load | All landed JSON | Seven M2 STRICT tables | Local raw archive, no network |
 | clean | M2 and reviewed mapping CSVs | Six clean tables and four mapping tables | M2 and committed rules/mappings |
-| validate | Source and clean tables, run clock, load metrics | PASS/INFO/WARN/STOP output, exit 1 on STOP | Current database |
+| build_serving | Clean tables, cohort and due weeks at the run clock | One serving row per farm and due ISO week | Clean tables and the same rule clock |
+| validate | Source, clean and serving tables, run clock, load metrics | PASS/INFO/WARN/STOP output, exit 1 on STOP | Current database |
 | runner | Step scripts and configuration | One row per attempted step in a separate STRICT log DB | Operational history cannot be rebuilt from measurement data |
 | monitor | Read-only main DB and run log; independent clock | Four PASS/ALARM lines; exit 1 on any alarm | Current DB plus preserved operational log |
 
@@ -130,13 +135,21 @@ raw archive if as-of revisions matter.
 
 Every attempted step has `run_id`, `run_time`, `step`, `started_at`, `finished_at`,
 `exit_code`, `run_kind`, and JSON `detail`. `manual`, `scheduled` and `rebuild` are
-distinct. Only a complete four-step successful scheduled run counts for scheduled
-success/days. Tests use disposable logs under `tmp/m5`, never the submitted log.
-`--skip-ingest` is a three-step rebuild and cannot conceal a stopped live ingestion.
+distinct. Only successful scheduled runs count toward scheduled days. The
+[contract check](../src/run_contract.py) requires all steps to agree on a supported
+`detail.expected_steps` list, each expected step to appear exactly once and all
+exit codes to be zero. Older logs without a declaration use the M5 contract.
+
+| Version | Online steps | Offline steps with `--skip-ingest` |
+|---|---|---|
+| M5 (November evidence) | ingest, load, clean, validate | load, clean, validate |
+| M6 | ingest, load, clean, build_serving, validate | load, clean, build_serving, validate |
+
+An offline rebuild cannot count as a successful scheduled ingestion.
 
 On failure inspect the step output path in `detail`, correct the cause, then rerun.
-Source and clean writes have their own transactions; there is no transaction across
-four processes. A failed clean does not undo an earlier successfully committed
+Load, clean and serving builds commit separately. If the serving insert fails,
+SQLite restores the previous serving table. A failed clean does not undo an earlier successfully committed
 load. Its own clean writes roll back. Revised treatment source lists remove dependent
 derived events within the load transaction so obsolete keys do not violate FKs;
 the next clean step rebuilds that derived layer. Never analyse a run whose clean or
