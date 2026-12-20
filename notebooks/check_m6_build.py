@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT/'src'))
 from build_serving import build
 from db import connect
 from pipeline_runtime import run_clock
-from run_contract import completed_steps, M5_STEPS, STEPS
+from run_contract import completed_steps, M5_STEPS, M6_STEPS as STEPS
 
 
 def digest(path):

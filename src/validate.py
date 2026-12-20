@@ -10,6 +10,7 @@ from pathlib import Path
 import sqlite3
 
 from validate_serving import validate_serving
+from validate_training import validate_training
 import clean_config
 from reporting_calendar import latest_due_monday
 from db import DB_PATH, ROOT, connect
@@ -171,6 +172,7 @@ def validate(db_path=DB_PATH, *, run_time=None, volume=None, typical_volume=None
         unused += con.execute("SELECT m.field,m.raw_value FROM treatment_value_mapping m WHERE NOT EXISTS (SELECT 1 FROM treatment_event t WHERE (m.field='category' AND t.category=m.raw_value) OR (m.field='treatment_type' AND t.treatment_type=m.raw_value) OR (m.field='substance_name' AND t.substance_name=m.raw_value) OR (m.field='substance_id' AND t.substance_id=m.raw_value))").fetchall()
         record('mapping_matches','WARN',not unused,'Unused mapping entries: '+str(unused))
         validate_serving(con, clock, record)
+        validate_training(con, clock, record)
         return results
     finally:
         con.close()

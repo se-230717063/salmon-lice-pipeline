@@ -1,4 +1,4 @@
-"""Run ingest -> load -> clean -> validate as isolated, logged processes."""
+"""Run isolated, logged steps from ingestion through validated model training."""
 import argparse
 import json
 import os
@@ -61,7 +61,10 @@ def run_pipeline(args):
         output_dir = ROOT / "logs" / run_id
         output_dir.mkdir(parents=True)
         environment = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONUTF8="1",
-                           PIPELINE_RUN_ID=run_id, PIPELINE_LOG_DB=str(args.log_db.resolve()))
+                           PIPELINE_RUN_ID=run_id, RUN_ID=run_id, PIPELINE_RUN_KIND=kind,
+                           PIPELINE_LOG_DB=str(args.log_db.resolve()))
+        model_dir = ROOT / ('models' if kind == 'rebuild' else 'output/live_models')
+        environment['PIPELINE_MODEL_DIR'] = str(model_dir)
         metrics = output_dir/'load_metrics.json'
         environment['PIPELINE_METRICS'] = str(metrics)
         for step in STEPS[1:] if args.skip_ingest else STEPS:
@@ -83,6 +86,8 @@ def run_pipeline(args):
                       "expected_steps": list(STEPS[1:] if args.skip_ingest else STEPS)}
             if step=='src/load.py' and code==0 and metrics.exists():
                 detail['load'] = json.loads(metrics.read_text(encoding='utf-8'))
+            if step=='src/train_model.py':
+                detail['model_dir'] = model_dir.relative_to(ROOT).as_posix()
             with log:
                 log.execute(INSERT_LOG, (run_id, clock, step, started, wall_time(), code,
                                          kind, json.dumps(detail)))

@@ -12,7 +12,12 @@ flowchart LR
     C --> M3[Clean tables and mappings]
     M3 --> B[build_serving.py]
     B --> S[serving_farm_week]
-    S --> V[validate.py]
+    S --> T[build_training.py]
+    T --> F[training_farm_week]
+    F --> V[validate.py]
+    V -->|PASS or WARN| P[train_model.py]
+    P --> A[Model and JSON card]
+    S --> V
     M3 --> V
     M2 --> V
     R[run_pipeline.py] -. processes, clock, lock, timeouts .-> I
@@ -28,13 +33,25 @@ flowchart LR
 | load | All landed JSON | Seven M2 STRICT tables | Local raw archive, no network |
 | clean | M2 and reviewed mapping CSVs | Six clean tables and four mapping tables | M2 and committed rules/mappings |
 | build_serving | Clean tables, cohort and due weeks at the run clock | One serving row per farm and due ISO week | Clean tables and the same rule clock |
-| validate | Source, clean and serving tables, run clock, load metrics | PASS/INFO/WARN/STOP output, exit 1 on STOP | Current database |
+| build_training | Serving calendar and report deadline | One label per observed farm-week in the evaluation window | Serving table and the same rule clock |
+| validate | Source, clean, serving and training tables, run clock, load metrics | PASS/INFO/WARN/STOP output, exit 1 on STOP | Current database |
+| train_model | Validated training table and runner ID | Forecast model and JSON card | Frozen raw archive and recorded protocol |
 | runner | Step scripts and configuration | One row per attempted step in a separate STRICT log DB | Operational history cannot be rebuilt from measurement data |
 | monitor | Read-only main DB and run log; independent clock | Four PASS/ALARM lines; exit 1 on any alarm | Current DB plus preserved operational log |
 
 The main DB is `data/salmon_lice.db`. The independent `data/pipeline_log.db` must
 not be deleted during backfills. Neither DB, credentials nor raw archives are in
 Git. Per-step stdout/stderr is kept under `logs/<run_id>/`.
+
+### M7 reproducibility
+
+The M7 runner requests training on each successful validation. The small cohort makes a refit practical and historical revisions can arrive in any snapshot. The frozen evaluation ends at 2026-W48 regardless of the scheduler date. A fixed end date alone cannot freeze revisions. Rebuild from the archived raw files in a separate checkout with a fresh database. Use the same archive for the report and submission.
+
+The runner passes `--db`, `--run-time`, `PIPELINE_RUN_ID` (also `RUN_ID`), `PIPELINE_RUN_KIND` and `PIPELINE_MODEL_DIR`. The model card's `built_from_run_id` refers to the same invocation as the logged training-table build. Online runs use `output/live_models/`. Offline runs use `models/` for the reproducible evaluation. Record the final rebuild ID separately from the log cutoff if later runs occur.
+
+The [contract tests](../notebooks/check_m7_runner.py) use private logs. With `--raw-dir` they also run the actual offline steps through validation and inject a model failure to check that a partial run never qualifies. These fixtures supply no delivery evidence.
+
+Token retrieval retries connection errors, timeouts, HTTP 429 and server errors up to five attempts, waiting 5, 10, 20 and 40 seconds or longer for Retry-After within the runner timeout. Credential rejection fails immediately. A delayed task can begin before the network is ready. The observed connection errors alone cannot establish the cause.
 
 ## 2. Design decisions
 
@@ -144,11 +161,12 @@ exit codes to be zero. Older logs without a declaration use the M5 contract.
 |---|---|---|
 | M5 (November evidence) | ingest, load, clean, validate | load, clean, validate |
 | M6 | ingest, load, clean, build_serving, validate | load, clean, build_serving, validate |
+| M7 | ingest, load, clean, build_serving, build_training, validate, train_model | load, clean, build_serving, build_training, validate, train_model |
 
 An offline rebuild cannot count as a successful scheduled ingestion.
 
 On failure inspect the step output path in `detail`, correct the cause, then rerun.
-Load, clean and serving builds commit separately. If the serving insert fails,
+Load, clean, serving and training builds commit separately. Each table rebuild rolls back its own changes on failure. If the serving insert fails,
 SQLite restores the previous serving table. A failed clean does not undo an earlier successfully committed
 load. Its own clean writes roll back. Revised treatment source lists remove dependent
 derived events within the load transaction so obsolete keys do not violate FKs;

@@ -26,7 +26,7 @@ class TokenManager:
         self._token = None
         self._expires_at = 0.0
 
-    def _fetch(self, max_attempts=3):
+    def _fetch(self, max_attempts=5):
         data = {
             "client_id": self.client_id,
             "client_secret": self.client_secret,
@@ -34,6 +34,8 @@ class TokenManager:
             "scope": "api",
         }
         for attempt in range(max_attempts):
+            # Allow a waking laptop time to reconnect, within the runner timeout.
+            delay = min(5 * 2 ** attempt, 40)
             try:
                 response = requests.post(TOKEN_URL, data=data, timeout=15)
             except requests.exceptions.RequestException as exc:
@@ -55,8 +57,9 @@ class TokenManager:
                     sys.exit(1)
                 print(f"WARNING: token endpoint returned HTTP {response.status_code}, "
                       f"attempt {attempt + 1}/{max_attempts}.")
+                delay = max(delay, _retry_delay(response, attempt))
             if attempt < max_attempts - 1:
-                time.sleep(2 ** attempt)
+                time.sleep(delay)
         print("ERROR: could not obtain a token after retries.")
         sys.exit(1)
 
