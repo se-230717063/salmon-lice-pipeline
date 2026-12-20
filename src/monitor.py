@@ -65,7 +65,7 @@ def check_runs(log_path, clock):
     try:
         con = connect(log_path,read_only=True)
         try:
-            rows = con.execute("SELECT run_id,run_time,step,exit_code,detail FROM pipeline_run WHERE run_kind='scheduled' ORDER BY run_time,started_at").fetchall()
+            rows = con.execute("SELECT run_id,run_time,step,exit_code,detail FROM pipeline_run WHERE run_kind='scheduled' ORDER BY run_time,rowid").fetchall()
         finally:
             con.close()
         runs = defaultdict(list)

@@ -57,7 +57,7 @@ def measure(db, log, clock, scale):
     try:
         tables = set(COUNT_SQL)|set(CLEAN_SNAPSHOT_SQL)|{'serving_farm_week'}
         actual = {r[0] for r in con.execute("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
-        if actual!=tables:
+        if actual-{'training_farm_week'}!=tables:
             raise ValueError('Table inventory changed: '+str(actual^tables))
         sizes = {}
         for name in sorted(tables):

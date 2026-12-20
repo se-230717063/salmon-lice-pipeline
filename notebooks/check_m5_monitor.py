@@ -13,7 +13,8 @@ from db import snapshot
 from load import UPSERT_LICE
 from monitor import monitor
 from pipeline_runtime import run_clock
-from run_pipeline import CREATE_LOG, INSERT_LOG, STEPS
+from run_pipeline import CREATE_LOG, INSERT_LOG
+from run_contract import M5_STEPS as STEPS
 
 
 def state(con):

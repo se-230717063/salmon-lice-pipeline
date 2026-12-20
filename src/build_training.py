@@ -16,6 +16,30 @@ FEATURES = ('lice_lag_2', 'lice_lag_3', 'lice_lag_4',
             'lice_mean_4w', 'week_sin', 'week_cos')
 
 
+def training_summary(con):
+    """Counts for the report and JSON card. No fitting or forecast scores."""
+    first, last, rows, missing_lag, empty_window = con.execute("""
+        SELECT MIN(target_week), MAX(target_week), COUNT(*),
+               SUM(lice_lag_2 IS NULL), SUM(lice_mean_4w IS NULL)
+        FROM training_farm_week""").fetchone()
+    events = []
+    for cutoff in (0.2, 0.5):
+        for period, n, positives, starts, uncertain in con.execute("""
+            SELECT CASE WHEN s.target_week < :split THEN 'development' ELSE 'test' END AS period,
+                   COUNT(*), SUM(s.target_lice >= :threshold),
+                   SUM(s.target_lice >= :threshold AND p.target_lice < :threshold),
+                   SUM(s.target_lice >= :threshold AND p.target_lice IS NULL)
+            FROM training_farm_week s
+            LEFT JOIN training_farm_week p ON p.locality_no = s.locality_no
+                AND p.target_week = date(s.target_week, '-7 days')
+            GROUP BY period ORDER BY period""",
+                {'threshold': cutoff, 'split': TEST_START.isoformat()}):
+            events.append(dict(period=period, threshold=cutoff, rows=n, positives=positives,
+                               starts=starts or 0, uncertain_starts=uncertain))
+    return dict(first=first, last=last, rows=rows, missing_lag_2=missing_lag,
+                empty_window=empty_window, events=events)
+
+
 def build(db_path, clock):
     end = min(LAST, latest_due_monday(clock))
     con = connect(db_path)

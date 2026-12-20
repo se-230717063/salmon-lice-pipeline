@@ -11,7 +11,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 from db import DB_PATH, connect
-from run_contract import STEPS, completed_steps
+from run_contract import M6_STEPS as STEPS, completed_steps
 from run_pipeline import LOCK_PATH, LOG_PATH
 
 

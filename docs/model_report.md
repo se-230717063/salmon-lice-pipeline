@@ -31,7 +31,7 @@ Compare predictions on identical rows. Use paired four-week moving blocks of who
 | 2026 W01–W48 | 0.2 | 314 | 87 | 0 |
 | 2026 W01–W48 | 0.5 | 13 | 9 | 0 |
 
-Count transitions within farm using the preceding calendar week, including across the split. A spell can span multiple rows. Starts provide a proxy for separate occasions. Nearby farms can still share exposure.
+The `training_summary` function counts transitions within farm using the preceding calendar week, including across the split. A spell can span multiple rows. Starts provide a proxy for separate occasions. Nearby farms can still share exposure. Development counts describe the full partition before applying the label availability gap at each fit.
 
 The [independent checks](../src/validate_training.py) compare target keys and values, uniqueness, source dates, issue time and feature values against the serving calendar. The [drill](../notebooks/check_m7_training.py) rebuilds twice on a copy, forces an insert failure after the drop and verifies the prior digest. In the clock drill one row claimed T−1 instead of T−2. The intact copy exited 0. The corrupted copy exited 1 with this message.
 

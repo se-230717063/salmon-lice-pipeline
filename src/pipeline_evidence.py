@@ -32,7 +32,7 @@ def fingerprint(root=ROOT, *, raw=False):
 def run_summary(log_path):
     con = connect(log_path,read_only=True)
     try:
-        rows = con.execute('SELECT run_id,run_time,run_kind,step,exit_code,detail FROM pipeline_run ORDER BY run_id,started_at').fetchall()
+        rows = con.execute('SELECT run_id,run_time,run_kind,step,exit_code,detail FROM pipeline_run ORDER BY run_id,rowid').fetchall()
     finally:
         con.close()
     runs = []
