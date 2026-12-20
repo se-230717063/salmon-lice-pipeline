@@ -12,6 +12,7 @@ from sklearn.base import BaseEstimator, RegressorMixin
 def split(frame, start, stop):
     """Exclude the last pre-origin Monday: its report is not due at issue."""
     start = pd.Timestamp(start)
+    stop = pd.Timestamp(stop)
     fit = frame[frame.target_week <= start - pd.Timedelta(weeks=2)]
     check = frame[(frame.target_week >= start) & (frame.target_week < stop)]
     if fit.empty or check.empty:
