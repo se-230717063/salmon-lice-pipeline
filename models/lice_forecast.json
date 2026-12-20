@@ -1,0 +1,510 @@
+{
+  "target": "Observed M6 valid_lice adult female lice/fish in target week T, including zeros",
+  "unit": "cohort locality and target ISO Monday",
+  "cohort_size": 40,
+  "prediction_time": "Wednesday 12:00 UTC in T-1 for the next ISO week using T-2 and older",
+  "built_from_run_id": "8f9560c874d740b39c3dbe99df5d2082",
+  "run_time": "2026-12-20T11:20:27+00:00",
+  "table": {
+    "first": "2022-01-03",
+    "last": "2026-11-23",
+    "rows": 7152,
+    "missing_lag_2": 359,
+    "empty_window": 270,
+    "events": [
+      {
+        "period": "development",
+        "threshold": 0.2,
+        "rows": 6004,
+        "positives": 1540,
+        "starts": 473,
+        "uncertain_starts": 49
+      },
+      {
+        "period": "test",
+        "threshold": 0.2,
+        "rows": 1148,
+        "positives": 314,
+        "starts": 87,
+        "uncertain_starts": 0
+      },
+      {
+        "period": "development",
+        "threshold": 0.5,
+        "rows": 6004,
+        "positives": 120,
+        "starts": 64,
+        "uncertain_starts": 5
+      },
+      {
+        "period": "test",
+        "threshold": 0.5,
+        "rows": 1148,
+        "positives": 13,
+        "starts": 9,
+        "uncertain_starts": 0
+      }
+    ]
+  },
+  "training_window": [
+    "2022-01-03",
+    "2025-12-15"
+  ],
+  "test_window": [
+    "2025-12-29",
+    "2026-11-23"
+  ],
+  "features": [
+    "lice_lag_2",
+    "lice_lag_3",
+    "lice_lag_4",
+    "temperature_lag_2",
+    "temperature_lag_3",
+    "temperature_lag_4",
+    "lice_mean_4w",
+    "week_sin",
+    "week_cos"
+  ],
+  "derived_features": [
+    "missing_lice_lag_2",
+    "missing_lice_lag_3",
+    "missing_lice_lag_4",
+    "missing_temperature_lag_2",
+    "missing_temperature_lag_3",
+    "missing_temperature_lag_4",
+    "missing_lice_mean_4w",
+    "missing_week_sin",
+    "missing_week_cos"
+  ],
+  "calendar": {
+    "first_iso_year": 2022,
+    "test_iso_year": 2026,
+    "test_last_week": 48,
+    "season_period": 52,
+    "report_lag": 2,
+    "rolling_weeks": 4,
+    "inner_weeks": 12
+  },
+  "drill": {
+    "clean_exit": 0,
+    "corrupted_exit": 1,
+    "wrong_source_weeks": 1
+  },
+  "model": "Farm-level offset + median imputation, missing indicators, StandardScaler and Ridge",
+  "settings": {
+    "alpha": 1000.0,
+    "solver": "svd",
+    "lower_bound": 0,
+    "sklearn": "1.10.0"
+  },
+  "settings_chosen_by": "Minimum mean MAE over three expanding four-week inner validation blocks in the last 12 due weeks of each fit. One label week embargo.",
+  "baselines": {
+    "farm_mean": "Fit-only farm mean, pooled fallback for unseen farms",
+    "persistence": "Lice at T-2, farm baseline on missing"
+  },
+  "metric": "MAE in adult female lice per fish",
+  "metrics": {
+    "farm_mean": 0.11798977,
+    "persistence": 0.08565244,
+    "ridge": 0.09711831
+  },
+  "guard": {
+    "rule": "Any observed feature outside fit min/max returns the farm baseline",
+    "count": 3
+  },
+  "development": {
+    "2023": {
+      "alpha": 1000.0,
+      "grid_mae": {
+        "0.01": 0.11922469,
+        "0.1": 0.11922314,
+        "1.0": 0.11920777,
+        "10.0": 0.11906345,
+        "100.0": 0.11844811,
+        "1000.0": 0.11809498
+      },
+      "n_fit": 1473,
+      "n_eval": 1550,
+      "fit_end": "2022-12-19",
+      "train": {
+        "farm_mean": 0.10662638,
+        "persistence": 0.0927791,
+        "ridge": 0.09694378
+      },
+      "scores": {
+        "farm_mean": 0.11625197,
+        "persistence": 0.06837444,
+        "ridge": 0.10693873
+      },
+      "guard_count": 16,
+      "coefficients": [
+        0.02270682,
+        0.00601259,
+        -0.00562749,
+        0.00492453,
+        0.00547403,
+        0.00454137,
+        0.01530481,
+        -0.00851153,
+        0.00767467,
+        0.00069041,
+        0.00113236,
+        -0.00246916,
+        -0.00247636,
+        -0.00318132,
+        -0.00424465,
+        -0.00327499,
+        0.0,
+        0.0
+      ]
+    },
+    "2024": {
+      "alpha": 1000.0,
+      "grid_mae": {
+        "0.01": 0.09736379,
+        "0.1": 0.09736329,
+        "1.0": 0.09735829,
+        "10.0": 0.09731088,
+        "100.0": 0.09700912,
+        "1000.0": 0.09655934
+      },
+      "n_fit": 3025,
+      "n_eval": 1352,
+      "fit_end": "2023-12-18",
+      "train": {
+        "farm_mean": 0.10138933,
+        "persistence": 0.07965881,
+        "ridge": 0.08407815
+      },
+      "scores": {
+        "farm_mean": 0.1451038,
+        "persistence": 0.1098372,
+        "ridge": 0.12850852
+      },
+      "guard_count": 4,
+      "coefficients": [
+        0.03025002,
+        0.00775562,
+        -0.00140118,
+        0.00357482,
+        0.00254868,
+        -0.00037461,
+        0.02335269,
+        -0.0047611,
+        0.00955456,
+        0.00034763,
+        0.00098806,
+        -0.00320633,
+        -0.00049165,
+        -0.00275971,
+        -0.00555496,
+        -0.00434652,
+        0.0,
+        0.0
+      ]
+    },
+    "2025": {
+      "alpha": 100.0,
+      "grid_mae": {
+        "0.01": 0.17643863,
+        "0.1": 0.17643838,
+        "1.0": 0.17643589,
+        "10.0": 0.17641041,
+        "100.0": 0.17624532,
+        "1000.0": 0.17653779
+      },
+      "n_fit": 4375,
+      "n_eval": 1599,
+      "fit_end": "2024-12-16",
+      "train": {
+        "farm_mean": 0.1168634,
+        "persistence": 0.08866742,
+        "ridge": 0.09320016
+      },
+      "scores": {
+        "farm_mean": 0.13984212,
+        "persistence": 0.13577883,
+        "ridge": 0.12830271
+      },
+      "guard_count": 20,
+      "coefficients": [
+        0.08122552,
+        -0.01339684,
+        -0.03372848,
+        0.01494261,
+        0.0047833,
+        -5.113e-05,
+        0.06899469,
+        -0.00459541,
+        0.01341889,
+        0.00799526,
+        0.01155488,
+        -0.00289422,
+        -0.00110642,
+        -0.00899705,
+        -0.00467035,
+        -0.01587642,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "pooled_development_mae": {
+    "farm_mean": 0.13329892,
+    "persistence": 0.10477463,
+    "ridge": 0.12100746
+  },
+  "final": {
+    "alpha": 1000.0,
+    "grid_mae": {
+      "0.01": 0.18883769,
+      "0.1": 0.1888369,
+      "1.0": 0.188829,
+      "10.0": 0.18875094,
+      "100.0": 0.18804677,
+      "1000.0": 0.18370357
+    },
+    "n_fit": 5977,
+    "n_eval": 1148,
+    "fit_end": "2025-12-15",
+    "train": {
+      "farm_mean": 0.12456894,
+      "persistence": 0.10177735,
+      "ridge": 0.10496721
+    },
+    "scores": {
+      "farm_mean": 0.11798977,
+      "persistence": 0.08565244,
+      "ridge": 0.09711831
+    },
+    "guard_count": 3,
+    "coefficients": [
+      0.05104991,
+      0.02006879,
+      -0.00478863,
+      0.00780249,
+      0.0062222,
+      0.00393807,
+      0.0288999,
+      -0.00842499,
+      0.00991598,
+      0.00857027,
+      0.00472736,
+      -0.00770628,
+      -0.00412747,
+      -0.00613227,
+      -0.00606983,
+      -0.00891977,
+      0.0,
+      0.0
+    ]
+  },
+  "ceiling": {
+    "pairs": 5664,
+    "phi": 0.38513366,
+    "relative_rmse": 0.9228608
+  },
+  "uncertainty": {
+    "value": 0.01146587,
+    "ci95": [
+      0.00377967,
+      0.02142835
+    ],
+    "defined_draws": 10000,
+    "baseline": "persistence",
+    "seed": 42,
+    "draws": 10000,
+    "block_weeks": 4,
+    "unit": "moving four-week blocks including all farms",
+    "weeks": 48
+  },
+  "alarms": {
+    "0.2": {
+      "base_rate": 0.27351916,
+      "forecasts": {
+        "farm_mean": {
+          "tp": 84,
+          "fp": 170,
+          "fn": 230,
+          "precision": {
+            "value": 0.33070866,
+            "ci95": [
+              0.20774512,
+              0.42858511
+            ],
+            "defined_draws": 10000
+          },
+          "recall": {
+            "value": 0.26751592,
+            "ci95": [
+              0.20938578,
+              0.3125
+            ],
+            "defined_draws": 10000
+          },
+          "f1": {
+            "value": 0.29577465,
+            "ci95": [
+              0.21367484,
+              0.35334997
+            ],
+            "defined_draws": 10000
+          }
+        },
+        "persistence": {
+          "tp": 183,
+          "fp": 117,
+          "fn": 131,
+          "precision": {
+            "value": 0.61,
+            "ci95": [
+              0.56666016,
+              0.66176604
+            ],
+            "defined_draws": 10000
+          },
+          "recall": {
+            "value": 0.58280255,
+            "ci95": [
+              0.5354833,
+              0.65798076
+            ],
+            "defined_draws": 10000
+          },
+          "f1": {
+            "value": 0.59609121,
+            "ci95": [
+              0.56310512,
+              0.6440678
+            ],
+            "defined_draws": 10000
+          }
+        },
+        "ridge": {
+          "tp": 178,
+          "fp": 185,
+          "fn": 136,
+          "precision": {
+            "value": 0.49035813,
+            "ci95": [
+              0.41780776,
+              0.56122658
+            ],
+            "defined_draws": 10000
+          },
+          "recall": {
+            "value": 0.56687898,
+            "ci95": [
+              0.47740113,
+              0.65384615
+            ],
+            "defined_draws": 10000
+          },
+          "f1": {
+            "value": 0.52584934,
+            "ci95": [
+              0.44903837,
+              0.59692829
+            ],
+            "defined_draws": 10000
+          }
+        }
+      }
+    },
+    "0.5": {
+      "base_rate": 0.01132404,
+      "forecasts": {
+        "farm_mean": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 13,
+          "precision": {
+            "value": null,
+            "ci95": null,
+            "defined_draws": 0
+          },
+          "recall": {
+            "value": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "defined_draws": 9999
+          },
+          "f1": {
+            "value": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "defined_draws": 9999
+          }
+        },
+        "persistence": {
+          "tp": 2,
+          "fp": 12,
+          "fn": 11,
+          "precision": {
+            "value": 0.14285714,
+            "ci95": [
+              0.0,
+              0.28571429
+            ],
+            "defined_draws": 10000
+          },
+          "recall": {
+            "value": 0.15384615,
+            "ci95": [
+              0.0,
+              0.33333333
+            ],
+            "defined_draws": 9999
+          },
+          "f1": {
+            "value": 0.14814815,
+            "ci95": [
+              0.0,
+              0.27272727
+            ],
+            "defined_draws": 10000
+          }
+        },
+        "ridge": {
+          "tp": 0,
+          "fp": 6,
+          "fn": 13,
+          "precision": {
+            "value": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "defined_draws": 9515
+          },
+          "recall": {
+            "value": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "defined_draws": 9999
+          },
+          "f1": {
+            "value": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "defined_draws": 10000
+          }
+        }
+      }
+    }
+  },
+  "known_limits": [
+    "Latest revisions can differ from first publication.",
+    "Fixed analytical alarms do not imply a legal violation.",
+    "The cohort is selective and rare spells limit recall estimates."
+  ],
+  "model_sha256": "6c55f40c1245b5752586b370b872211246a5eeb777a71a6e8ba64dc84deec655"
+}

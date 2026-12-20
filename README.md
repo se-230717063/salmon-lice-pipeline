@@ -205,6 +205,8 @@ ORDER BY FLOOR(t.sea_temperature / 2.0);
 ---
 
 ## Status
+M7 — model trained by the pipeline since 2026-12-20. See the [evaluation](docs/model_report.md).
+
 M6 — serving layer built and validated by the pipeline since 2026-12-11. The design and measurements are in [the serving-layer report](docs/design.md).
 
 M5 — pipeline running on a schedule since 2026-11-23 on Cagatay's Windows machine.
@@ -282,17 +284,17 @@ and [m4_verification.json](docs/evidence/m4_verification.json); older Cagatay-na
 `python notebooks/package_m4.py` prepares the ignored local `output/m4_submission/` folder with the
 built database, raw ZIP, repository URL and verification manifest. It does not tag or upload the project.
 
-## Pipeline (M5 and M6)
+## Pipeline (M5 through M7)
 
 ```bash
-python src/run_pipeline.py                # ingest, load, clean, build_serving, validate
+python src/run_pipeline.py                # ingest through model training
 python src/run_pipeline.py --skip-ingest  # rebuild from landed raw, no network
 python src/monitor.py                     # independent PASS/ALARM checks
 ```
 
-M6 runs five steps online and four with `--skip-ingest`. Both paths rebuild the serving
-table before validation. The monitor checks each run against its own `expected_steps`
-so the four-step online runs recorded in November remain valid M5 evidence.
+M7 runs seven steps online and six with `--skip-ingest`. Both paths build the serving
+and training tables before validation and model fitting. The monitor checks each
+run against its own `expected_steps` so earlier M5 and M6 evidence stays valid.
 
 Windows schedules the pipeline at **15:15 and 20:15 Europe/Istanbul**, and the independent
 monitor at **15:50 and 20:50**. Actual task exports are in `ops/task_scheduler.xml` and
@@ -346,3 +348,18 @@ python src/measure.py --run-time 2026-12-11T11:38:39Z --scale
 ```
 
 Use the submitted raw archive and run log to reproduce the report. The fixed clock gives 10,280 farm-weeks. Running with the current clock adds 40 rows for each additional due week.
+
+## Model
+
+Each Wednesday at 12:00 UTC we forecast adult female lice per fish for each cohort farm in the next ISO week. On 2026-W01 through W48, persistence had lower MAE (0.085652) than guarded Ridge (0.097118). Ridge minus persistence was +0.011466 lice/fish, paired 95% interval [+0.003780, +0.021428].
+
+Use a fresh checkout, install the requirements and extract the M7 raw archive into `data/` so its JSON files are under `data/raw/`. No credentials are needed for this offline evaluation.
+
+```bash
+python src/run_pipeline.py --skip-ingest
+cat models/lice_forecast.json
+python notebooks/check_m7_model.py
+python notebooks/m7_tables.py
+```
+
+The [report](docs/model_report.md) explains the time split and missed alerts. Each rebuild generates a new run ID. The archived inputs reproduce the scores. Online runs write to `output/live_models/` and leave the committed evaluation unchanged.
