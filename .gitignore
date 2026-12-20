@@ -64,3 +64,9 @@ tmp/m6/
 tmp/m6-work/
 output/m6_submission/
 output/m6_submission.zip
+
+# Local M7 snapshots, live models and submission bundles
+tmp/m7/
+output/live_models/
+output/m7_submission/
+output/m7_submission.zip
