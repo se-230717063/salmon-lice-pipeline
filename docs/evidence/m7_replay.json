@@ -1,0 +1,237 @@
+{
+  "base": "4f15884b570776b91ef95acd093971214d8593c5",
+  "source_commit": "fbb6607a1e8575b172076180351e922de2768644",
+  "archive": "d27675d6b62b7ead7a588629f046f8876c4cfb8bd605540bd26593fcfd94abad",
+  "raw_files": 18571,
+  "sql_calls_checked": 206,
+  "scanned_code_files": 66,
+  "forecast": {
+    "same_except_run_id_and_time": true,
+    "model_sha256": "6c55f40c1245b5752586b370b872211246a5eeb777a71a6e8ba64dc84deec655",
+    "prediction_digest": "cf668ad18d852347335c2549115ed9663b7dcef1bd79db60a907a26408961316"
+  },
+  "development": {
+    "same_except_run_id_and_time": true,
+    "model_sha256": "2686aa4d8bfe5fae24e4214865ddcae5d39ab2f7a36de84b48b936ed75971177",
+    "prediction_digest": "6dfbc81041c3d6a7a70022651fb218b747cdc8b9e1eebb2ad6dab6178391ab28"
+  },
+  "original": {
+    "run_id": "8f9560c874d740b39c3dbe99df5d2082",
+    "steps": [
+      [
+        "src/load.py",
+        0,
+        "2026-12-20T11:20:27Z",
+        "2026-12-20T11:21:33Z"
+      ],
+      [
+        "src/clean.py",
+        0,
+        "2026-12-20T11:21:33Z",
+        "2026-12-20T11:21:36Z"
+      ],
+      [
+        "src/build_serving.py",
+        0,
+        "2026-12-20T11:21:36Z",
+        "2026-12-20T11:21:37Z"
+      ],
+      [
+        "src/build_training.py",
+        0,
+        "2026-12-20T11:21:37Z",
+        "2026-12-20T11:21:44Z"
+      ],
+      [
+        "src/validate.py",
+        0,
+        "2026-12-20T11:21:44Z",
+        "2026-12-20T11:21:47Z"
+      ],
+      [
+        "src/train_model.py",
+        0,
+        "2026-12-20T11:21:47Z",
+        "2026-12-20T11:21:58Z"
+      ]
+    ]
+  },
+  "replay": {
+    "run_id": "a822494bcb4a4c7cbb4870b775d749a3",
+    "steps": [
+      [
+        "src/load.py",
+        0,
+        "2026-12-21T22:48:13Z",
+        "2026-12-21T22:49:18Z"
+      ],
+      [
+        "src/clean.py",
+        0,
+        "2026-12-21T22:49:18Z",
+        "2026-12-21T22:49:19Z"
+      ],
+      [
+        "src/build_serving.py",
+        0,
+        "2026-12-21T22:49:19Z",
+        "2026-12-21T22:49:20Z"
+      ],
+      [
+        "src/build_training.py",
+        0,
+        "2026-12-21T22:49:20Z",
+        "2026-12-21T22:49:22Z"
+      ],
+      [
+        "src/validate.py",
+        0,
+        "2026-12-21T22:49:22Z",
+        "2026-12-21T22:49:23Z"
+      ],
+      [
+        "src/train_model.py",
+        0,
+        "2026-12-21T22:49:23Z",
+        "2026-12-21T22:50:30Z"
+      ]
+    ]
+  },
+  "fresh": {
+    "run_id": "9dd076c5016a47db8cf5518d34adb3cd",
+    "steps": [
+      [
+        "src/load.py",
+        0,
+        "2026-12-21T22:48:33Z",
+        "2026-12-21T22:49:36Z"
+      ],
+      [
+        "src/clean.py",
+        0,
+        "2026-12-21T22:49:36Z",
+        "2026-12-21T22:49:36Z"
+      ],
+      [
+        "src/build_serving.py",
+        0,
+        "2026-12-21T22:49:36Z",
+        "2026-12-21T22:49:37Z"
+      ],
+      [
+        "src/build_training.py",
+        0,
+        "2026-12-21T22:49:37Z",
+        "2026-12-21T22:49:39Z"
+      ],
+      [
+        "src/validate.py",
+        0,
+        "2026-12-21T22:49:39Z",
+        "2026-12-21T22:49:40Z"
+      ],
+      [
+        "src/train_model.py",
+        0,
+        "2026-12-21T22:49:40Z",
+        "2026-12-21T22:50:47Z"
+      ]
+    ]
+  },
+  "m4_exact": {
+    "fresh_notebook_exit_code": 0,
+    "all_17_table_hashes_unchanged": true,
+    "fresh_results_match": true,
+    "read_only_write_attempts_rejected": 2,
+    "figure_sha256": {
+      "m4_cagatay_coverage.png": "60846759546295f40d7bab9c3f0bb3218f74afe57bbd29e069ce958a24fe1c3d",
+      "m4_cagatay_shape_overall.png": "c01d838b74900ba60c1464582bf0022dd3bf7ab082e5e3600764e861bfe80792",
+      "m4_cagatay_shape_years.png": "0800e4974489d9eb3b8c41981e910006afb2b6c94dccfab9d5b41b7918c043ab",
+      "m4_egemen_comparison.png": "6fddb9ce1c1f2e39d035d90a93fbf4f86a7513c7a3f0b08a278d20e22b75a76e",
+      "m4_egemen_relationship.png": "c1b4e222f501832f0119587c510e1bb84f2c7fb3b782765e1478b724b7f44c28",
+      "m4_egemen_time.png": "a6945fada6dc6dd174f3f6da910eaf8bee9ca79c054755b520e2962528d2eae1"
+    }
+  },
+  "m5_rebuild": {
+    "offline_runner_exit_code": 0,
+    "same_clock_two_builds_identical": true,
+    "rebuild_seconds": [
+      75.75129580000066,
+      73.43790599997737
+    ],
+    "full_reload_seconds": 1.8141891999985091,
+    "older_raw_cannot_undo_newer_value": true,
+    "m4_fresh_notebook_exit_code": 0,
+    "m4_readonly_tables_unchanged": true,
+    "m4_figure_count": 6,
+    "production_database_unchanged": true
+  },
+  "m6_handoff": {
+    "primary": [
+      6004,
+      120
+    ],
+    "strict": [
+      5881,
+      44
+    ],
+    "qualified": [
+      3306,
+      71,
+      37
+    ],
+    "matched": [
+      31,
+      53
+    ],
+    "difference_pp": 20.865540283494227
+  },
+  "m5_review": {
+    "zero_weekly_growth_info_while_both_feeds_fresh": true,
+    "monday_coverage_respects_following_tuesday_deadline": true,
+    "both_feed_freshness_uses_run_clock": true,
+    "future_values_relative_to_run_clock_stop": true,
+    "missing_sources_fail_without_changing_existing_db": true,
+    "volume_baseline_excludes_current_and_bootstrap": true,
+    "tenfold_volume_warns": true,
+    "explicit_nonreport_info_does_not_hide_whole_feed_or_old_status": true,
+    "failed_treatment_revision_restores_source_and_clean_events": true,
+    "revised_treatment_list_removes_obsolete_keys_without_fk_failure": true
+  },
+  "m7_training": [
+    "PASS repeated build and rollback 556f92d4b40d074068f3f040d9d2b1cbcdd172d6843c471f252dfa8244417d13",
+    "PASS unmodified database exit_code= 0",
+    "STOP training_clock wrong prediction or source weeks=1 exit_code= 1",
+    "STOP training_features inconsistent feature rows=1 exit_code= 1",
+    "STOP training_targets expected=7152 missing=1 invalid=0 exit_code= 1",
+    "STOP strict_schema Non-STRICT tables: ['training_farm_week'] STOP training_unique duplicates=1 exit_code= 1",
+    "PASS restored training table exit_code= 0"
+  ],
+  "m6_drills": [
+    "serving_grid runner exit 1 | STOP serving_grid missing=1, extra=0, wrong week start=0 | STOP serving_means farm-year means disagree=1",
+    "serving_unique runner exit 1 | STOP serving_unique duplicate farm-weeks=1",
+    "serving_core runner exit 1 | STOP serving_core clean value/status/version mismatches=1",
+    "serving_parts runner exit 1 | STOP serving_parts contribution or eligibility mismatches=1",
+    "serving_means runner exit 1 | STOP serving_core clean value/status/version mismatches=1 | STOP serving_means farm-year means disagree=1"
+  ],
+  "m7_runner": [
+    "PASS six contracts, rejected incomplete, reordered, duplicate and failed steps",
+    "PASS scheduled fixture interface, steps: 7 exit: 0",
+    "PASS manual fixture interface, steps: 7 exit: 0",
+    "PASS rebuild fixture interface, steps: 6 exit: 0",
+    "PASS rebuild fixture interface, steps: 6 exit: 23"
+  ],
+  "tests_passed": [
+    "M2 integrity",
+    "M3 safety and validation",
+    "M4 original archive",
+    "M5 ingestion, monitor, runner, review, offline drills with mock 401, double rebuild",
+    "M6 build, handoff, drills and measurement",
+    "M7 token, runner, training, saved-model replay, card comparison, reporting, packaging"
+  ],
+  "limits": [
+    "Archived M4 equality against later snapshots failed as expected",
+    "No new commit for committed-clone check",
+    "No online ingestion, release or schedule change"
+  ]
+}

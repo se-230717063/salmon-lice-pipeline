@@ -1,0 +1,15 @@
+{
+  "source_commit": "fbb6607a1e8575b172076180351e922de2768644",
+  "data_build_run_id": "8f9560c874d740b39c3dbe99df5d2082",
+  "run_time": "2026-12-20T11:20:27+00:00",
+  "last_run_id": "8f9560c874d740b39c3dbe99df5d2082",
+  "log_through_utc": "2026-12-20T11:21:58Z",
+  "raw_files": 18571,
+  "card_sha256": "ce7a350ab55bb9ddd10824126d426093319a65e3151dbd312a869d4ea9ba5676",
+  "sha256": {
+    "repository_url.txt": "2e0983bd912e5144a744e49c6c45f13e63b4b88e1acbf157c2844bb4d4494ec1",
+    "salmon_lice.db": "bc5cf467d123a8913729031daf7d707830a60cb0fdbd5bea4d55f10f3a643687",
+    "pipeline_log.db": "4a989b42ce3b2995e0186c5b8b3482afc57cd96bfc295070823418b29d8339b5",
+    "raw_data.zip": "d27675d6b62b7ead7a588629f046f8876c4cfb8bd605540bd26593fcfd94abad"
+  }
+}

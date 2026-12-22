@@ -1,7 +1,7 @@
 requests
 python-dotenv
-numpy
-scipy
+numpy==2.5.4
+scipy==1.18.1
 matplotlib
 jupyter
 nbformat
@@ -10,3 +10,4 @@ ipython
 scikit-learn==1.10.0
 joblib==1.6.0
 pandas==3.1.2
+threadpoolctl==3.8.0
