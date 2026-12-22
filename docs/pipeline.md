@@ -35,7 +35,7 @@ flowchart LR
 | build_serving | Clean tables, cohort and due weeks at the run clock | One serving row per farm and due ISO week | Clean tables and the same rule clock |
 | build_training | Serving calendar and report deadline | One label per observed farm-week in the evaluation window | Serving table and the same rule clock |
 | validate | Source, clean, serving and training tables, run clock, load metrics | PASS/INFO/WARN/STOP output, exit 1 on STOP | Current database |
-| train_model | Validated training table and runner ID | Forecast model and JSON card | Frozen raw archive and recorded protocol |
+| train_model | Validated training table and runner ID | Ridge replay and development comparison, two model and card pairs | Frozen raw archive and recorded protocol |
 | runner | Step scripts and configuration | One row per attempted step in a separate STRICT log DB | Operational history cannot be rebuilt from measurement data |
 | monitor | Read-only main DB and run log; independent clock | Four PASS/ALARM lines; exit 1 on any alarm | Current DB plus preserved operational log |
 
@@ -45,9 +45,15 @@ Git. Per-step stdout/stderr is kept under `logs/<run_id>/`.
 
 ### M7 reproducibility
 
-The M7 runner requests training on each successful validation. The small cohort makes a refit practical and historical revisions can arrive in any snapshot. The frozen evaluation ends at 2026-W48 regardless of the scheduler date. A fixed end date alone cannot freeze revisions. Rebuild from the archived raw files in a separate checkout with a fresh database. Use the same archive for the report and submission.
+The Windows task runs at 15:15 and 20:15 Europe/Istanbul. Each successful serving build feeds build_training.py, which atomically replaces the single forecast table. Validation checks the grid, dates and values before train_model.py starts. The runner stops at the first failed step and logs its actual exit code. A partial sequence cannot qualify as a successful run.
 
-The runner passes `--db`, `--run-time`, `PIPELINE_RUN_ID` (also `RUN_ID`), `PIPELINE_RUN_KIND` and `PIPELINE_MODEL_DIR`. The model card's `built_from_run_id` refers to the same invocation as the logged training-table build. Online runs use `output/live_models/`. Offline runs use `models/` for the reproducible evaluation. Record the final rebuild ID separately from the log cutoff if later runs occur.
+Every successful validation triggers fitting because source revisions can affect past reports. The historical Ridge replay retains the original cutoff at ISO 2026 W48. For the separate comparison, a parameterized query stops before ISO 2026 W01. Annual development predictions and the final development refit serve different purposes. Each refit uses the eligible archive available to that invocation. This pipeline reproduces evaluations and does not issue operational alerts.
+
+The runner passes PIPELINE_RUN_ID, PIPELINE_LOG_DB and PIPELINE_MODEL_DIR to both outputs in a single train_model step. Check built_from_run_id against both build_training and train_model in pipeline_run. The original card, estimator and shipment manifest remain under models/original/. Never reuse the old run identifier for another run.
+
+Online outputs go to output/live_models/. A normal offline rebuild writes lice_forecast and lice_development JSON and joblib pairs under models/. Disposable test databases below tmp/ use a separate fixture_models directory. For the offline models directory, the trainer renders both reports and the README Model section from the staged cards before replacing any outputs. It restores prior files on a replacement error. A process crash can still interrupt the sequence of individual replacements. Verify hashes, the shared run ID and the generated text before using a rebuild. Scheduled and fixture runs leave the reports unchanged.
+
+For exact replay install requirements.txt in a fresh Python 3.14 environment. Extract the original raw_data.zip into data/ and run the [README commands](../README.md#model). Use an empty database for the first build. Preserve the live logs separately. Run `python notebooks/check_m7_model.py` and `python notebooks/m7_tables.py` to verify the estimators, log and reports. Changes in a newer archive must not be labeled as historical replication.
 
 The [contract tests](../notebooks/check_m7_runner.py) use private logs. With `--raw-dir` they also run the actual offline steps through validation and inject a model failure to check that a partial run never qualifies. These fixtures supply no delivery evidence.
 
@@ -224,8 +230,7 @@ the failed ingest and ran no later step; the monitor ALARMed `last_success` afte
 each (Nov 26 20:50 and Nov 27 15:50) and returned to PASS after the next
 successful run. The unrelated first manual run on Nov 23 (14:47) is not counted as day
 evidence. Every date from Nov 23 to Nov 29 has at least one successful scheduled
-run. This establishes seven calendar dates, not seven elapsed 24-hour periods; that
-interpretation remains a grading risk. `docs/evidence/m5_operational_status.json` is
+run. The observation period spans seven calendar dates and less than 168 hours. `docs/evidence/m5_operational_status.json` is
 an older export from November 23 and is not the final summary.
 
 ### Six drills
@@ -306,7 +311,7 @@ reflects the experiment. All three remain visible:
 | Alarm | Cause | Classification |
 |---|---|---|
 | gaps | Nov 24 20:15 and Nov 25 15:15 were deliberately missed | Genuine and intended; ages out of the seven-day lookback on its own, never erased |
-| completeness | Farm 45017 reported sea temperature for 2026-W47 (7.2) but the source has no W47 lice count; raw lice for 45017 ends at W46 in the Nov 28 15:15 snapshot (checked directly). The loaded DB matches raw | Source data gap. Check rule is correct (a reported week needs both measurements); no code fault found. Not yet known whether the source will publish the week later |
+| completeness | Farm 45017 reported sea temperature for 2026-W47 (7.2) but the source has no W47 lice count; raw lice for 45017 ends at W46 in the Nov 28 15:15 snapshot (checked directly). The loaded DB matches raw | Source data gap. Check rule is correct (a reported week needs both measurements); no code fault found. Later publication was unknown at the time of the M5 review |
 | freshness | 15 cohort farms have no measurement newer than 21 days (latest values range from Aug 2025 to Oct 2026) | Source state, not verified farm by farm: the weekly feed has no newer measurements for them, and the project data holds explicit nonreports. We cannot tell a fallow farm from a silent sensor, because the cohort lacks stock status. Individual farms were not investigated one by one |
 
 The four-week calendar has all 160 expected source-status cells, including
@@ -319,7 +324,7 @@ measurement at farm 45017 in 2026-W47, and freshness ALARM for 15 farms. The
 four-week check covers 160 farm-week statuses, including 61 explicit nonreports.
 The complete monitor details are included in the submission package.
 
-### Fresh clone and final submission procedure
+### M5 archive and fresh-clone verification
 
 ```bash
 python notebooks/check_m5_clone.py
@@ -335,13 +340,12 @@ line endings; raw byte fingerprints do not. See `docs/evidence/m5_fresh_clone.js
 
 `package_m5.py --final` refuses fewer than seven actual
 consecutive local scheduled dates, absent verified real recovery, or stale clone
-proof for the current source/raw. Ordinary packaging creates an explicitly
-non-final preview. Both SQLite files are backed up while the runner lock excludes
-writers; raw ZIP CRCs and checksums are recorded. The package does not tag or upload.
+proof for the current source/raw. Without this flag the script omits the release checks. Both SQLite files are backed up while the runner lock excludes
+writers. The archive records ZIP CRCs and checksums.
 
-The submission contains the repository URL, `pipeline_log.db`, `salmon_lice.db` and
+The M5 submission contains the repository URL, `pipeline_log.db`, `salmon_lice.db` and
 `raw_data.zip`. Monitor, validation and proof files accompany the local ZIP. The
-notebook, report and code are maintained in Git. Keep the schedule running after submission.
+notebook, report and code are maintained in Git. The pipeline also runs after the M5 observation period.
 
 ## 5. What can still go wrong
 
@@ -359,5 +363,3 @@ distinguished. The stricter freshness ALARM keeps this uncertainty visible. The
 21-day threshold may detect a whole stopped weekly feed only after that tolerance.
 Latest retrieved revisions are not a true historical as-of record. Full-history
 cleaning flags can change and must not leak future information into later models.
-The seven consecutive calendar dates span less than seven full 24-hour periods.
-The two-week commit-history requirement depends on the actual contribution history.

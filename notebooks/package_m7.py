@@ -46,8 +46,11 @@ def collect():
             raise ValueError('Invalid raw archive')
     (OUT/'repository_url.txt').write_text(URL+'\n')
     names = ['repository_url.txt', DB_PATH.name, LOG_PATH.name, 'raw_data.zip']
-    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    manifest = dict(source_commit=commit, data_build_run_id=run_id, run_time=card['run_time'],
+    commit = None
+    if (ROOT/'.git').exists() and not subprocess.check_output(['git','status','--porcelain'],cwd=ROOT):
+        commit = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    manifest = dict(source_commit=commit,
+                    development_card_sha256=sha(ROOT/'models/lice_development.json'), data_build_run_id=run_id, run_time=card['run_time'],
                     last_run_id=last, log_through_utc=stamp, raw_files=len(files),
                     card_sha256=sha(ROOT/'models/lice_forecast.json'),
                     sha256={n: sha(OUT/n) for n in names})

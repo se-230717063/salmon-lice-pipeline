@@ -1,57 +1,62 @@
-# Salmon Lice Exceedance Prediction
+# Weekly salmon lice forecasts for Norwegian fish farms
 
-## The Question
-We will investigate whether lagged sea temperature, temperature anomalies, delousing treatment history, and autoregressive lice counts can predict whether a farm's average adult female lice count exceeds statutory thresholds within the next 1–2 weeks. (Norwegian regulations define limits of 0.2 lice/fish during regional spring migration windows: Weeks 16–21 in south/central regions and Weeks 21–26 in the north, and 0.5 otherwise).
+## The question
 
-## Data Sources
-- [BarentsWatch Fish Health API](docs/sources.md) (Data levert av BarentsWatch og Mattilsynet)
+How accurately can we forecast next week's mean adult female lice count per fish at 40 Norwegian farms? We compare Ridge regression with persistence and a farm-specific historical mean. A supplementary Random Forest Regressor comparison uses development years only. Mean absolute error (MAE) measures typical workload error. Root mean squared error (RMSE) gives greater weight to large misses.
 
-## How to run it
-1. Clone the repository.
-2. Create and activate a virtual environment:
-   ```bash
-   python -m venv .venv
-   source .venv/Scripts/activate  # On Windows Git Bash: source .venv/Scripts/activate
-   ```
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-4. Copy `.env.example` to `.env` and fill in your API credentials (`BW_CLIENT_ID` = email:client_name).
-5. Acquire raw data (raw data is not in git):
-   - Either run `python src/ingest.py` (requires active API credentials in `.env`),
-   - Or extract a provided `raw_data.tar.gz` archive: `tar -xzf raw_data.tar.gz -C data`.
-6. Build database and run integrity checks (M2):
-   ```bash
-   python src/load.py
-   python src/checks.py
-   ```
+The original proposal considered one- and two-week horizons and treatment history. The implemented forecast covers one target ISO week. It uses lagged lice counts, sea temperature and calendar features. Treatment records support the data model and exploratory work. Neither fitted model uses treatment history. Fixed cutoffs of 0.2 and 0.5 lice per fish describe secondary alerts. A threshold crossing alone cannot establish regulatory noncompliance.
 
-## Repository Structure
-```
-salmon-lice-pipeline/
-├── README.md               <- Project description and data model documentation
-├── .gitignore              <- Ignores credentials, virtualenv, raw data and *.db
-├── requirements.txt        <- Minimal dependencies (requests, python-dotenv)
-├── config/
-│   └── cohort.txt          <- Selected cohort of 40 active reporting localities
-├── sql/
-│   ├── schema.sql          <- 7 STRICT tables (entities, events, quarantine)
-│   └── queries/
-│       └── lice_by_temperature_band.sql <- Analytical query on lice exceedance
-├── src/
-│   ├── api_client.py       <- OAuth2 token manager and resilient HTTP request layer
-│   ├── select_cohort.py    <- Filters active localities across Norway
-│   ├── ingest.py           <- Lands raw JSON with UTC timestamps and xb mode
-│   ├── explore_raw.py      <- Read-only inspection testing key schema assumptions
-│   ├── db.py               <- connect() setting PRAGMA foreign_keys = ON & helpers
-│   ├── load.py             <- Idempotent, atomic transaction loader into SQLite
-│   └── checks.py           <- Automated integrity checks on temporary DB copy
-└── docs/
-    └── sources.md          <- 4 provenance cards with retrieval timestamps
+## Data sources
+
+[BarentsWatch Fish Health API and provenance](docs/sources.md) (Data levert av BarentsWatch og Mattilsynet)
+
+## Status
+
+M7 — model trained by the pipeline since 2026-12-20. The [model report](docs/model_report.md) documents the historical Ridge evaluation. The [development comparison](docs/development_analysis.md) covers 2023–2025.
+
+## Installation and reproduction
+
+Use a fresh working directory and Python 3.14, the version used for the archived evaluation. Run the following commands from the repository root in Git Bash on Windows.
+
+```bash
+python -m venv .venv
+source .venv/Scripts/activate
+python -m pip install -r requirements.txt
+python -m pip check
 ```
 
----
+On Linux or macOS activate the environment with `source .venv/bin/activate`. On Windows PowerShell use `.\.venv\Scripts\Activate.ps1`. The [requirements](requirements.txt) include HTTP and environment configuration, NumPy, pandas, SciPy, scikit-learn, joblib, threadpoolctl, Matplotlib and Jupyter. The pipeline uses Python's SQLite interface.
+
+For offline reproduction, place the supplied frozen `raw_data.zip` in the parent directory of the fresh checkout. The archive contains the `raw/` directory. Extract it into an empty raw data location to avoid mixing retrieval histories. This path requires no API credentials.
+
+```bash
+python -m zipfile -e ../raw_data.zip data
+python src/run_pipeline.py --skip-ingest
+python notebooks/check_m7_model.py
+python notebooks/m7_tables.py
+```
+
+Both model cards record the ID of their offline build. The verification script checks that ID against the log produced in the same checkout. An operational log from another checkout does not establish the provenance of a frozen build.
+
+For online acquisition, copy `.env.example` to `.env` and set `BW_CLIENT_ID` and `BW_CLIENT_SECRET` locally. Run `python src/run_pipeline.py` in the operational checkout. New snapshots can contain revisions. Online training writes to `output/live_models/` and leaves the archived evaluation files unchanged.
+
+## Repository structure
+
+| Path | Purpose |
+| --- | --- |
+| `config/cohort.txt` | Fixed cohort of 40 reporting localities |
+| `data/mappings/` | Reviewed cleaning decisions |
+| `data/raw/`, `data/*.db` | Local snapshots, analysis database and independent run log |
+| `sql/` | Core, cleaning, serving and training schemas and analytical queries |
+| `src/` | Acquisition, loading, cleaning, serving, validation, training, orchestration and monitoring |
+| `notebooks/`, `figures/` | Exploration, verification scripts, report generation and figures |
+| `docs/`, `docs/evidence/` | Methods, reports and historical evidence |
+| `ops/` | Windows task exports and registration scripts |
+| `models/`, `models/original/` | Rebuilt estimators and cards, plus immutable Ridge provenance |
+
+## Milestone evidence
+
+Earlier counts and operating observations refer to the archives and dates recorded at each milestone. The M2 checks run with `python src/checks.py` after loading the supplied raw data.
 
 ## Data Model (M2)
 
@@ -141,13 +146,13 @@ erDiagram
 ### 6.3 Decisions and Findings
 - **Re-fetched copies**: M1 was run twice, so all 200 (locality, year) pairs exist as two files per folder with different `retrieved_at` values. The loader keeps the latest retrieval per key; 26,337 duplicate rows were collapsed.
 - **Keys**: Verified empirically via `src/explore_raw.py` across 1,204 landed raw files. The natural key `locality_no` is unique across all files with zero naming drift (`src/explore_raw.py`). `municipality_no` was checked separately over every landed `data/raw/localities` file: it identifies one municipality (371 numbers, matching the `municipality` table), but one number, 5054, appears with two spellings that differ only in letter case ("INDRE FOSEN" and "Indre Fosen"). In the time-series files, `(locality_key, year, week)` exhibited zero duplicate weeks per file, confirming it as the natural composite event key. For nested treatment items, medicinal treatments lack an external identifier in the API payload, so items are uniquely identified by composite key `(locality_key, year, week, category, event_seq)`, with the full payload preserved in `details_json`.
-- **Missing values**: In `sea_temperature_weekly`, 3,234 records have `hasReported == false` and `seaTemperature == None`. These are loaded as `has_reported = 0` and `sea_temperature = NULL` rather than `0.0`, ensuring temperature aggregations are not corrupted. In `lice_weekly`, the API returns only weeks for which a lice count was reported; a week that is absent means "not reported", and no placeholder rows are created. 0 nulls or non-numeric values were present in the landed data. The loader converts any non-numeric value in a numeric column to NULL and counts it (`values cleaned` in the run summary); in the current data this count is 0. The most recent weeks are placeholders: the data was retrieved on 2026-10-10 (week 41), the latest lice week in the database is 2026 week 41, and `sea_temperature_weekly` holds `has_reported = 0` rows for all 40 cohort localities in 2026 weeks 42-53 (480 rows), i.e. weeks that had not happened yet.
+- **Missing values**: In `sea_temperature_weekly`, 3,234 records have `hasReported == false` and `seaTemperature == None`. These are loaded as `has_reported = 0` and `sea_temperature = NULL` rather than `0.0`, ensuring temperature aggregations are not corrupted. In `lice_weekly`, the API returns only weeks for which a lice count was reported; a week that is absent means "not reported", and no placeholder rows are created. 0 nulls or non-numeric values were present in the landed data. The loader converts any non-numeric value in a numeric column to NULL and counts it (`values cleaned` in the run summary); the M2 snapshot recorded zero conversions. The most recent weeks are placeholders: the data was retrieved on 2026-10-10 (week 41), the latest lice week in the database is 2026 week 41, and `sea_temperature_weekly` holds `has_reported = 0` rows for all 40 cohort localities in 2026 weeks 42-53 (480 rows), i.e. weeks that had not happened yet.
 - **Unknown references**: Any record referencing a `locality_no` absent from `locality` is automatically quarantined into `quarantine` rather than crashing or being silently dropped (0 orphans were found in the cohort).
 - **Change over time**: Entity attributes (locality names, registry versions, municipalities) follow a Type 1 policy: the record from the most recent `retrieved_at` timestamp wins (`ON CONFLICT ... DO UPDATE WHERE excluded.retrieved_at > ...`). Newly added entities are highlighted in the loader summary.
 - **Known issues**:
   - Outliers in temperature: The raw dataset contains extreme sensor / manual entry artifacts (e.g., 35.0 °C and 197.0 °C). In strict accordance with M2 scope, raw values are loaded as recorded; outlier treatment is deferred to M3 cleaning.
   - Week 53: only 2026 reaches week 53 in the landed data (2022-2025 end at week 52). 2026 has 53 ISO weeks, and its week 53 rows are future placeholders (`has_reported = 0`). Handled by `CHECK (week BETWEEN 1 AND 53)`.
-  - Empty categories: `cleanerFishTreatments` currently contains 0 items across the cohort dataset.
+  - Empty categories: `cleanerFishTreatments` contained no items in the M2 snapshot.
   - Municipality spelling: number 5054 appears as "INDRE FOSEN" and "Indre Fosen" within the same retrieval. The Type 1 rule keeps the spelling of the most recently retrieved locality row; on a tie, the first one in `locality_no` order. Not normalised in M2; deferred to M3.
   - Quarantine is append-only: a record quarantined in one run stays there even if a later run loads it successfully. No clean-up in M2.
 - **Load safety**: The whole load runs in one transaction (`with con:`), and all validation happens before the first write. `src/checks.py` proves the two behaviours on a temporary copy. Idempotence: load again and compare the row count and a SHA-256 hash of every row of every table before and after. Atomicity: load into an empty database, raise a failure after 1,000 rows, and compare row counts before and after (unchanged). Two kinds of bad input behave differently. A failure while writing rolls back the whole run. A corrupted raw file or record is not fatal: it is written to `quarantine`, counted in the run summary, and the rest loads. We checked this by truncating one raw file in a copy: the summary showed "files skipped (unreadable): 1" and `quarantine` +1, all other tables unchanged.
@@ -204,14 +209,6 @@ ORDER BY FLOOR(t.sea_temperature / 2.0);
 
 ---
 
-## Status
-M7 — model trained by the pipeline since 2026-12-20. See the [evaluation](docs/model_report.md).
-
-M6 — serving layer built and validated by the pipeline since 2026-12-11. The design and measurements are in [the serving-layer report](docs/design.md).
-
-M5 — pipeline running on a schedule since 2026-11-23 on Cagatay's Windows machine.
-M4 exploration is complete at `m4`; the M3 snapshot remains `m3`.
-
 ## Data Quality (M3)
 
 The cleaned layer preserves every M2 row, key and raw measurement while flagging data-quality issues.
@@ -220,7 +217,7 @@ It distinguishes 2,754 historical temperature non-reports from 480 future placeh
 flagged and retained; CSV-backed mappings standardise three locality names and treatment-type case.
 The [cleaning report](docs/cleaning_report.md) documents evidence, rules, five remaining WARNs and limitations.
 
-From a fresh clone, first obtain the landed raw files as described above, install requirements, then run:
+To reproduce the M3 checks, use the M3 snapshot and its raw archive in a separate checkout.
 
 ```bash
 python src/load.py
@@ -228,7 +225,7 @@ python src/clean.py
 python src/validate.py
 ```
 
-`validate.py` reports PASS/WARN/STOP and exits non-zero on STOP. Current data have six PASS,
+`validate.py` reports PASS/WARN/STOP and exits non-zero on STOP. The M3 snapshot had six PASS,
 five WARN and no STOP; WARNs concern coverage, suspicious sequences and incomplete treatment metadata.
 Reproduce the profile in [notebooks/m3_profile.ipynb](notebooks/m3_profile.ipynb), committed with outputs;
 the code cells use the standard library and run from the repository root or notebooks directory.
@@ -244,7 +241,7 @@ and deliberately failing STOP checks. Final run outputs are under [docs/evidence
 M3 adds `sql/clean_schema.sql`, `src/clean*.py`, `src/validate.py`, reviewed CSVs in `data/mappings/`,
 the profile notebook and the cleaning report. Neither the database nor the submission raw ZIP belongs in Git.
 `python notebooks/package_m3.py` prepares the ignored local `output/m3_submission/` folder with the
-database, raw ZIP, final outputs, repository URL and checksum manifest; it does not tag or upload anything.
+database, raw ZIP, final outputs, repository URL and checksum manifest.
 
 ## Team
 - Çağatay Oruk (GitHub: se-230717041)
@@ -261,7 +258,7 @@ comparison averages +20.87 percentage points across 31 matched farms, with a nom
 temperature/lice correlations are weak, so neither causation, legal compliance nor forecasting
 ability is established. The [EDA report](docs/eda_report.md) documents all findings and limitations.
 
-After activating the virtual environment:
+To reproduce the original exploration, activate the virtual environment in a separate M4 checkout with the M4 archive.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -282,7 +279,7 @@ looks, not 121 independent tests. Authoritative full outputs are [m4_results.jso
 and [m4_verification.json](docs/evidence/m4_verification.json); older Cagatay-named paths remain compatible.
 
 `python notebooks/package_m4.py` prepares the ignored local `output/m4_submission/` folder with the
-built database, raw ZIP, repository URL and verification manifest. It does not tag or upload the project.
+built database, raw ZIP, repository URL and verification manifest.
 
 ## Pipeline (M5 through M7)
 
@@ -304,21 +301,21 @@ still needs power and internet. `--run-time` fixes the pipeline's UTC decision c
 The runner stops on the first nonzero step, records the failure in `data/pipeline_log.db`,
 and never runs later steps on a failed predecessor. Timeouts exit 124; overlapping runs exit 75.
 The separate monitor detects missed slots and stale data even when the runner did not run.
-Current source-confirmed nonreports are INFO in validation; the monitor still raises a freshness
+Source-confirmed nonreports are INFO in validation; the monitor still raises a freshness
 ALARM for old measured values. See [pipeline design, operations and evidence](docs/pipeline.md).
 
-**Operating evidence (status Nov 29, 20:50).**
+**M5 operating evidence through November 29 at 20:50.**
 Real scheduled runs since the first one on Nov 23 15:15: 12 (10 complete, 2 failed on genuine network
 errors on Nov 26 20:15 and Nov 27 15:15); every date from Nov 23 to Nov 29 has at least one successful
 scheduled run. One manual run on Nov 23 is not counted. Full table in [docs/pipeline.md](docs/pipeline.md).
 
-**Controlled missed-run experiment (done).** The Nov 24 20:15 and Nov 25 15:15 pipeline slots were
+**Controlled missed-run experiment.** The Nov 24 20:15 and Nov 25 15:15 pipeline slots were
 deliberately missed with the monitor active. The monitor flagged exactly those two slots, the Nov 25
 20:15 recovery run completed (601 requests, four steps exit 0), and 7,126 lice plus 10,440 temperature
 raw keys matched the database with 0 mismatches. Evidence: `docs/evidence/m5_missed_run_before.json`
 and `m5_missed_run_recovery.json`. The six failure drills are described in the pipeline document.
 
-**Known monitor ALARMs (not suppressed).** `gaps`: the two deliberate misses. `completeness`: farm 45017
+**Monitor alarms on November 29.** `gaps`: the two deliberate misses. `completeness`: farm 45017
 has a W47 temperature report but the source has no W47 lice count. `freshness`: 15 farms have no
 measurement newer than 21 days; the cause is source state and was not checked farm by farm.
 The Nov 29 20:50 monitor result and remaining limitations are in the pipeline document.
@@ -329,12 +326,11 @@ python notebooks/check_m5_runner.py
 python notebooks/check_m5_monitor.py
 python notebooks/check_m5_drills.py
 python notebooks/check_m5_clone.py
-python notebooks/package_m5.py          # non-final local preview
-python notebooks/package_m5.py --final  # requires real seven-day/recovery/clone evidence
+python notebooks/package_m5.py --final  # historical M5 checkout and evidence only
 ```
 
-The report contains the run-log summary and November 29 monitor result. The package includes
-the separate run-log DB, built DB, raw ZIP and repository URL. Keep the schedule running after submission.
+The M5 report contains the run-log summary and November 29 monitor result. The package includes
+the separate run-log DB, built DB, raw ZIP and repository URL. The schedule is configured to continue after submission.
 
 ## Serving layer
 
@@ -343,23 +339,28 @@ One row in `serving_farm_week` represents one cohort farm in one due ISO reporti
 See the [design, diagram, query plans and validation evidence](docs/design.md).
 
 ```sh
-python src/run_pipeline.py --skip-ingest --run-time 2026-12-11T11:38:39Z
+python src/run_pipeline.py --skip-ingest --run-time 2026-12-11T11:38:39Z  # at the m6 tag
 python src/measure.py --run-time 2026-12-11T11:38:39Z --scale
 ```
 
-Use the submitted raw archive and run log to reproduce the report. The fixed clock gives 10,280 farm-weeks. Running with the current clock adds 40 rows for each additional due week.
+Use the M6 archive and run log in a separate checkout of the M6 tag to reproduce the serving report. The fixed clock gives 10,280 farm-weeks. Running with the current clock adds 40 rows for each additional due week.
 
 ## Model
 
-Each Wednesday at 12:00 UTC we forecast adult female lice per fish for each cohort farm in the next ISO week. On 2026-W01 through W48, persistence had lower MAE (0.085652) than guarded Ridge (0.097118). Ridge minus persistence was +0.011466 lice/fish, paired 95% interval [+0.003780, +0.021428].
+We predict mean adult female lice per fish for each cohort farm in target week T at noon UTC on the preceding Wednesday, using observations through T-2.
 
-Use a fresh checkout, install the requirements and extract the M7 raw archive into `data/` so its JSON files are under `data/raw/`. No credentials are needed for this offline evaluation.
+Historical Ridge MAE 0.097118 versus persistence 0.085652 lice/fish. Ridge minus persistence 0.011466, paired 95% interval [0.003780, 0.021428]. Persistence has lower error.
+
+The supplementary Random Forest Regressor reduced pooled MAE by 7.87% relative to persistence in 2023–2025 development folds. It has no 2026 test result. At 0.5 lice per fish, the paired F2 intervals include zero.
+
+After [installation and archive extraction](#installation-and-reproduction), run these commands from the repository root. The offline training step regenerates both reports and this section from the same pair of model cards.
 
 ```bash
 python src/run_pipeline.py --skip-ingest
 cat models/lice_forecast.json
+cat models/lice_development.json
 python notebooks/check_m7_model.py
 python notebooks/m7_tables.py
 ```
 
-The [report](docs/model_report.md) explains the time split and missed alerts. Each rebuild generates a new run ID. The archived inputs reproduce the scores. Online runs write to `output/live_models/` and leave the committed evaluation unchanged.
+[Historical Ridge evaluation](docs/model_report.md) | [Ridge card](models/lice_forecast.json) | [Supplementary forest comparison](docs/development_analysis.md) | [Forest card](models/lice_development.json)
