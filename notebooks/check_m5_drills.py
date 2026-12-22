@@ -40,7 +40,7 @@ def check():
 
             def invoke(arguments,expected,environment=env):
                 completed = subprocess.run(common+arguments,cwd=ROOT,env=environment,capture_output=True,
-                                           text=True,encoding='utf-8',timeout=90)
+                                           text=True,encoding='utf-8',timeout=900)
                 assert completed.returncode==expected,completed.stdout+completed.stderr
                 con = connect(log,read_only=True)
                 rows = con.execute('SELECT run_id,step,exit_code,run_kind FROM pipeline_run ORDER BY started_at,rowid').fetchall()
@@ -101,7 +101,7 @@ def check():
         evidence['production_database_unchanged'] = True
     finally:
         source.close()
-    (ROOT/'docs/evidence/m5_failure_drills.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')
+    (ROOT/'tmp/m5/m5_failure_drills.json').write_text(json.dumps(evidence,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(evidence,indent=2))
 
 

@@ -67,8 +67,12 @@ def check(source, db, stamp):
                 expected.insert(0, 'strict_schema')
             assert [line.split()[1] for line in stops] == expected, stops
             print(*stops or ['PASS unmodified database'], 'exit_code=', result.returncode)
-            if sql and name != 'training_unique':
+            if sql:
                 build(db, clock)
+        result = subprocess.run([sys.executable,'src/validate.py','--db',str(db),'--run-time',stamp],
+                                cwd=ROOT,capture_output=True,text=True)
+        assert result.returncode==0 and first==digest(con)
+        print('PASS restored training table exit_code=',result.returncode)
     finally:
         original.close()
         con.close()

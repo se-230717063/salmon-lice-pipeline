@@ -29,6 +29,10 @@ def main(raw,clock):
             # Remove the uniqueness constraint only in the copied duplicate-row drill.
             schema.write_text(ddl.replace(',\n    PRIMARY KEY (locality_no, iso_year, iso_week)','')
                               if name=='serving_unique' else ddl)
+            # Duplicate an ineligible unit so validation can inspect the damaged grid
+            # before the training primary key rejects a repeated target.
+            if name == 'serving_unique':
+                statement = 'INSERT INTO serving_farm_week SELECT * FROM serving_farm_week WHERE valid_lice=0 LIMIT 1'
             insert_at = '        return con.execute'
             assert original.count(insert_at)==1
             builder.write_text(original.replace(insert_at,

@@ -1,0 +1,7 @@
+PASS repeated build and rollback 556f92d4b40d074068f3f040d9d2b1cbcdd172d6843c471f252dfa8244417d13
+PASS unmodified database exit_code= 0
+STOP training_clock wrong prediction or source weeks=1 exit_code= 1
+STOP training_features inconsistent feature rows=1 exit_code= 1
+STOP training_targets expected=7152 missing=1 invalid=0 exit_code= 1
+STOP strict_schema Non-STRICT tables: ['training_farm_week'] STOP training_unique duplicates=1 exit_code= 1
+PASS restored training table exit_code= 0

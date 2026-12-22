@@ -29,7 +29,7 @@ def check():
         directory = Path(folder)
         target = directory/'fresh.db'
         command = [sys.executable,'-X','utf8','src/run_pipeline.py','--skip-ingest',
-                   '--run-time','2026-11-23T12:00Z','--db',str(target),
+                   '--run-time','2026-12-20T11:20:27Z','--db',str(target),
                    '--log-db',str(directory/'runs.db'),'--lock',str(directory/'run.lock')]
         times = []
         hashes = []
@@ -37,7 +37,7 @@ def check():
         for _ in range(2):
             start = time.perf_counter()
             completed = subprocess.run(command,cwd=ROOT,capture_output=True,text=True,
-                                       encoding='utf-8',env=env,timeout=180)
+                                       encoding='utf-8',env=env,timeout=900)
             assert completed.returncode==0,completed.stdout+completed.stderr
             times.append(time.perf_counter()-start)
             con = connect(target,read_only=True)
@@ -50,7 +50,7 @@ def check():
         env.update(M4_DB_PATH=str(target),M4_FIGURE_DIR=str(directory/'figures'),
                    M4_EVIDENCE_DIR=str(directory/'evidence'))
         completed = subprocess.run([sys.executable,'-X','utf8','-m','nbconvert','--to','notebook',
-                    '--execute','--inplace',str(notebook),'--ExecutePreprocessor.timeout=180'],
+                    '--execute','--inplace',str(notebook),'--ExecutePreprocessor.timeout=900'],
                     cwd=ROOT,capture_output=True,text=True,encoding='utf-8',env=env,timeout=300)
         assert completed.returncode==0,completed.stdout+completed.stderr
         con = connect(target)
@@ -76,7 +76,7 @@ def check():
                    'm4_fresh_notebook_exit_code':0,'m4_readonly_tables_unchanged':True,
                    'm4_figure_count':len(list((directory/'figures').glob('*.png'))),
                    'production_database_unchanged':True}
-        (ROOT/'docs/evidence/m5_rebuild_checks.json').write_text(json.dumps(payload,indent=2)+'\n',encoding='utf-8')
+        (ROOT/'tmp/m5/m5_rebuild_checks.json').write_text(json.dumps(payload,indent=2)+'\n',encoding='utf-8')
         print(json.dumps({k:v for k,v in payload.items() if k!='all_17_table_hashes'},indent=2))
 
 

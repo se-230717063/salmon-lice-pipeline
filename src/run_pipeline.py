@@ -64,6 +64,8 @@ def run_pipeline(args):
                            PIPELINE_RUN_ID=run_id, RUN_ID=run_id, PIPELINE_RUN_KIND=kind,
                            PIPELINE_LOG_DB=str(args.log_db.resolve()))
         model_dir = ROOT / ('models' if kind == 'rebuild' else 'output/live_models')
+        if args.db.resolve().is_relative_to((ROOT/'tmp').resolve()):
+            model_dir = args.db.resolve().parent / 'fixture_models'
         environment['PIPELINE_MODEL_DIR'] = str(model_dir)
         metrics = output_dir/'load_metrics.json'
         environment['PIPELINE_METRICS'] = str(metrics)

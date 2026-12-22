@@ -26,7 +26,7 @@ def validate_training(con, clock, record):
         farm, stamp = key = r['locality_no'], r['target_week']
         duplicates += key in seen
         seen.add(key)
-        if key not in targets or r['target_lice'] != targets[key]:
+        if not math.isfinite(r['target_lice']) or r['target_lice']<0 or key not in targets or r['target_lice'] != targets[key]:
             invalid += 1
             continue
         day = date.fromisoformat(stamp)

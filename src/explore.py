@@ -56,6 +56,8 @@ def snapshot_all(con):
     actual = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
     if 'serving_farm_week' in actual:
         queries = {**queries, 'serving_farm_week': 'SELECT * FROM serving_farm_week ORDER BY locality_no,iso_year,iso_week'}
+    if 'training_farm_week' in actual:
+        queries['training_farm_week'] = 'SELECT * FROM training_farm_week ORDER BY locality_no,target_week'
     if actual != set(queries):
         raise RuntimeError('Update the fixed hash manifest for these tables: '+str(sorted(actual.symmetric_difference(queries))))
     result = {}

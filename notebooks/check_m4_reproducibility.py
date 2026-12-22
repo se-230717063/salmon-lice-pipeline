@@ -32,7 +32,13 @@ def verify():
         database = directory/'fresh.db'
         run_load(db_path=database,quiet=True)
         run_clean(database,quiet=True,require_categories=True)
-        quality = validate(database)
+        from build_serving import build as serve
+        from build_training import build as materialize
+        from pipeline_runtime import run_clock
+        clock = run_clock(None)
+        serve(database,clock)
+        materialize(database,clock)
+        quality = validate(database,run_time=clock)
         if any(r['level']=='STOP' for r in quality):
             raise RuntimeError('Fresh M3 validation STOP')
         con = connect_ro(database)
@@ -64,7 +70,8 @@ def verify():
         current = json.loads((ROOT/'docs/evidence/m4_cagatay_results.json').read_text(encoding='utf-8'))
         rebuilt = json.loads((directory/'evidence/m4_cagatay_results.json').read_text(encoding='utf-8'))
         if current!=rebuilt:
-            raise RuntimeError('Fresh result payload differs from committed-workspace run')
+            keys = sorted(k for k in set(current)|set(rebuilt) if current.get(k)!=rebuilt.get(k))
+            raise RuntimeError('Archive differs from committed M4 results in '+str(keys))
         figure_checks = {}
         for path in sorted((directory/'figures').glob('*.png')):
             digest = hashlib.sha256(path.read_bytes()).hexdigest()

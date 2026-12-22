@@ -43,6 +43,19 @@ def check():
         run_load(target,raw_dir=raw,quiet=True)
         clock = run_clock('2026-11-23T12:00Z')
         run_clean(target,quiet=True,run_time=clock)
+        # Keep the M5 freshness fixture synthetic. Provide one eligible development row.
+        from build_serving import build as serve
+        from build_training import build as materialize
+        from load import UPSERT_LICE, UPSERT_TEMPERATURE
+        con = connect(target)
+        key = con.execute('SELECT locality_key FROM locality LIMIT 1').fetchone()[0]
+        with con:
+            con.execute(UPSERT_LICE,(key,2024,1,.1,'2024-01-12T12:50:00Z'))
+            con.execute(UPSERT_TEMPERATURE,(key,2024,1,10.,1,'2024-01-12T12:50:00Z'))
+        con.close()
+        run_clean(target,quiet=True,run_time=clock)
+        serve(target,clock)
+        materialize(target,clock)
         checks = {r['id']:r for r in validate(target,run_time=clock,volume=0)}
         assert checks['freshness']['level']=='PASS'
         assert checks['lice_freshness']['level']=='PASS'
@@ -120,7 +133,7 @@ def check():
         assert not con.execute('PRAGMA foreign_key_check').fetchall()
         con.close()
         result['revised_treatment_list_removes_obsolete_keys_without_fk_failure'] = True
-    (ROOT/'docs/evidence/m5_review_checks.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
+    (ROOT/'tmp/m5/m5_review_checks.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(result,indent=2))
 
 

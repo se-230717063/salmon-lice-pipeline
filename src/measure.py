@@ -21,7 +21,12 @@ INDEX = 'CREATE INDEX by_serving_week ON serving_farm_week(week_start,iso_year,v
 
 
 def benchmark(con, sql):
-    plan = [row[3] for row in con.execute('EXPLAIN QUERY PLAN '+sql, YEARS)]
+    # Only the three reviewed SQL documents may be explained. Bind years separately.
+    approved = {(ROOT/'sql/queries'/(name+'.sql')).read_text() for name in QUERIES}
+    if sql not in approved:
+        raise ValueError('Unknown benchmark statement')
+    explain = 'EXPLAIN QUERY PLAN ' + sql
+    plan = [row[3] for row in con.execute(explain, YEARS)]
     con.execute(sql,YEARS).fetchall()
     times = []
     for _ in range(5):
@@ -59,10 +64,28 @@ def measure(db, log, clock, scale):
         actual = {r[0] for r in con.execute("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
         if actual-{'training_farm_week'}!=tables:
             raise ValueError('Table inventory changed: '+str(actual^tables))
-        sizes = {}
-        for name in sorted(tables):
-            # Identifiers come exclusively from the checked project schema list.
-            sizes[name] = con.execute('SELECT COUNT(*) FROM "'+name+'"').fetchone()[0]
+        counts = {
+            'lice_weekly': 'SELECT COUNT(*) FROM lice_weekly',
+            'lice_weekly_clean': 'SELECT COUNT(*) FROM lice_weekly_clean',
+            'locality': 'SELECT COUNT(*) FROM locality',
+            'locality_clean': 'SELECT COUNT(*) FROM locality_clean',
+            'locality_identity_mapping': 'SELECT COUNT(*) FROM locality_identity_mapping',
+            'locality_name_mapping': 'SELECT COUNT(*) FROM locality_name_mapping',
+            'municipality': 'SELECT COUNT(*) FROM municipality',
+            'municipality_clean': 'SELECT COUNT(*) FROM municipality_clean',
+            'municipality_name_mapping': 'SELECT COUNT(*) FROM municipality_name_mapping',
+            'quarantine': 'SELECT COUNT(*) FROM quarantine',
+            'sea_temperature_weekly': 'SELECT COUNT(*) FROM sea_temperature_weekly',
+            'sea_temperature_weekly_clean': 'SELECT COUNT(*) FROM sea_temperature_weekly_clean',
+            'serving_farm_week': 'SELECT COUNT(*) FROM serving_farm_week',
+            'treatment_event': 'SELECT COUNT(*) FROM treatment_event',
+            'treatment_event_clean': 'SELECT COUNT(*) FROM treatment_event_clean',
+            'treatment_value_mapping': 'SELECT COUNT(*) FROM treatment_value_mapping',
+            'treatment_weekly': 'SELECT COUNT(*) FROM treatment_weekly',
+            'treatment_weekly_clean': 'SELECT COUNT(*) FROM treatment_weekly_clean',
+        }
+        assert set(counts) == tables
+        sizes = {name: con.execute(query).fetchone()[0] for name,query in counts.items()}
         print('SQLite',sqlite3.sqlite_version,'file bytes',db.stat().st_size)
         print(json.dumps(sizes,sort_keys=True))
         farms = con.execute('SELECT COUNT(DISTINCT locality_no) FROM serving_farm_week').fetchone()[0]
@@ -113,8 +136,8 @@ def expand(con):
     con.execute('CREATE TEMP TABLE seed AS SELECT * FROM serving_farm_week')
     cols = [r[1] for r in con.execute('PRAGMA table_info(serving_farm_week)')]
     assert cols[0]=='locality_no'
-    select = ','.join('"'+c+'"' for c in cols[1:])
-    con.executemany('INSERT INTO serving_farm_week SELECT locality_no+?, '+select+' FROM seed',
+    con.executemany('''INSERT INTO serving_farm_week SELECT locality_no+?,
+        iso_year, iso_week, week_start, has_reported, lice, temperature, lice_flag, temperature_flag, lice_retrieved_at, temperature_retrieved_at, valid_lice, strict_lice, valid_temperature, reaches_02, reaches_05, temp_regime, valid_weeks_in_year, year_complete, qualified_year FROM seed''',
                     [(copy*1000000,) for copy in range(1,100)])
     con.commit()
 
