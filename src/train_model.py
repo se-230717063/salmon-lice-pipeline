@@ -5,6 +5,9 @@ from datetime import timedelta
 import hashlib
 import json
 import os
+import runpy
+import shutil
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 import joblib
@@ -13,9 +16,10 @@ import sklearn
 from threadpoolctl import threadpool_limits
 
 from build_training import FIRST, TEST_START, LAST, FEATURES, training_summary
-from db import connect
+from db import connect, ROOT
+from development import compare, statistics, fingerprint
 from evaluation import development, ceiling, intervals
-from forecast import evaluate, split
+from forecast import evaluate, split, inputs, baselines, FarmMean
 from pipeline_runtime import run_clock
 from run_contract import STEPS
 
@@ -38,7 +42,14 @@ def train(db, clock, run_id, log_path):
     limit = ceiling(fit)
     model, predictions, final = evaluate(fit, test, TEST_START)
     interval, alarms = intervals(test, predictions, best)
+    archive = json.loads((ROOT/'models/original/lice_forecast.json').read_text())
     return model, dict(
+        original_run_id=archive['built_from_run_id'],original_time=archive['run_time'],
+        evaluation_status='Historical fixed Ridge reproduction. The 2026 scores were previously reviewed.',
+        random_seed=interval['seed'],replay_sha256=fingerprint(predictions['ridge']),
+        training_statistics=statistics(fit.target_lice,dict(
+            baselines(FarmMean().fit(inputs(fit),fit.target_lice),inputs(fit)),ridge=model.predict(inputs(fit)))),
+        test_statistics=statistics(test.target_lice,predictions),
         target='Observed M6 valid_lice adult female lice/fish in target week T, including zeros',
         unit='cohort locality and target ISO Monday', cohort_size=40,
         prediction_time='Wednesday 12:00 UTC in T-1 for the next ISO week using T-2 and older',
@@ -64,6 +75,48 @@ def train(db, clock, run_id, log_path):
                       'The cohort is selective and rare spells limit recall estimates.'])
 
 
+def publish(directory, pairs):
+    """Prepare both estimators, cards and offline reports before replacing files."""
+    directory.mkdir(exist_ok=True, parents=True)
+    with TemporaryDirectory(dir=directory) as tmp:
+        staged = {}
+        for name, fitted, record in pairs:
+            binary = Path(tmp)/(name+'.joblib')
+            card_path = Path(tmp)/(name+'.json')
+            joblib.dump(fitted, binary, compress=3)
+            record['model_sha256'] = hashlib.sha256(binary.read_bytes()).hexdigest()
+            card_path.write_text(json.dumps(record, indent=2, allow_nan=False)+'\n', encoding='utf8')
+            staged[directory/binary.name] = binary
+            staged[directory/card_path.name] = card_path
+
+        if directory.resolve() == (ROOT/'models').resolve():
+            render = runpy.run_path(str(ROOT/'notebooks/m7_tables.py'))['render']
+            cards = [json.loads(staged[directory/(name+'.json')].read_text(encoding='utf8'))
+                     for name, _, _ in pairs]
+            for target, body in render(*cards).items():
+                draft = Path(tmp)/target.name
+                draft.write_text(body, encoding='utf8')
+                staged[target] = draft
+
+        backups = {}
+        for target in staged:
+            if target.exists():
+                backups[target] = Path(tmp)/('previous-'+target.name)
+                shutil.copy2(target, backups[target])
+        published = []
+        try:
+            for target, draft in staged.items():
+                draft.replace(target)
+                published.append(target)
+        except OSError:
+            for target in reversed(published):
+                if target in backups:
+                    backups[target].replace(target)
+                else:
+                    target.unlink()
+            raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--db', required=True, type=Path)
@@ -71,19 +124,14 @@ def main():
     args = parser.parse_args()
     run_id = os.environ['PIPELINE_RUN_ID']
     directory = Path(os.environ['PIPELINE_MODEL_DIR'])
+    clock = run_clock(args.run_time)
     with threadpool_limits(limits=1):
-        model, card = train(args.db, run_clock(args.run_time), run_id, os.environ['PIPELINE_LOG_DB'])
-    directory.mkdir(exist_ok=True, parents=True)
-    bundle = directory/'lice_forecast.joblib'
-    metadata = directory/'lice_forecast.json'
-    binary = bundle.with_suffix('.joblib.part')
-    staged = metadata.with_suffix('.json.part')
-    joblib.dump(model, binary, compress=3)
-    card['model_sha256'] = hashlib.sha256(binary.read_bytes()).hexdigest()
-    staged.write_text(json.dumps(card, indent=2, allow_nan=False)+'\n', encoding='utf8')
-    binary.replace(bundle)
-    staged.replace(metadata)
-    print('Model card', metadata, 'run', run_id, card['metrics'])
+        model, card = train(args.db, clock, run_id, os.environ['PIPELINE_LOG_DB'])
+        supplementary, dev = compare(args.db, run_id, clock)
+    publish(directory, [('lice_forecast', model, card),
+                        ('lice_development', supplementary, dev)])
+    print('Ridge replay',run_id,card['metrics'])
+    print('Development only',run_id,dev['metrics']['forest']['mae'])
 
 
 if __name__ == '__main__':
